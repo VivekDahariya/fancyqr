@@ -55,19 +55,14 @@ async function DashboardContent() {
               used ({s.maxScansPerDevice} views per device), saving{" "}
               {s.allowDownload ? "allowed" : "not allowed"}, created{" "}
               {s.createdAt.toISOString().slice(0, 10)}
-              {!s.revoked ? (
-                <>
-                  <br />
-                  Share path:{" "}
-                  <Link href={`/s/${s.shareToken}`} prefetch={false}>
-                    /s/{s.shareToken}
-                  </Link>
-                </>
-              ) : null}
+              <br />
+              <Link href={`/dashboard/${s.id}/qr`} prefetch={false}>
+                QR image
+              </Link>
               {!s.revoked ? (
                 <form action={revokeSurpriseAction}>
                   <input type="hidden" name="id" value={s.id} />
-                  <button type="submit">Revoke link</button>
+                  <button type="submit">Revoke</button>
                 </form>
               ) : null}
               <form action={deleteSurpriseAction}>

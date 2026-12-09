@@ -8,6 +8,8 @@ export const POLICY = {
   signupIp: { scope: "signup-ip", limit: 5, windowSec: 60 * 60 },
   // Generous on purpose: a whole venue (a wedding hall) can share one Wi-Fi IP.
   viewIp: { scope: "view-ip", limit: 120, windowSec: 10 * 60 },
+  // "Is this drawing taken?" probes, counted per logged-in user.
+  drawingCheck: { scope: "drawing-check", limit: 60, windowSec: 10 * 60 },
 } as const;
 
 export type GateResult = { ok: true } | { ok: false; error: string };
@@ -48,6 +50,20 @@ export async function checkSignupAllowed(
 ): Promise<GateResult> {
   const byIp = await rateLimit(db, { ...POLICY.signupIp, identifier: input.ip, nowSec: input.nowSec });
   if (!byIp.allowed) return blocked(byIp.retryAfterSec);
+  return { ok: true };
+}
+
+/** Call BEFORE the "is this drawing taken?" lookup. */
+export async function checkDrawingCheckAllowed(
+  db: Db,
+  input: { userId: string; nowSec?: number },
+): Promise<GateResult> {
+  const byUser = await rateLimit(db, {
+    ...POLICY.drawingCheck,
+    identifier: input.userId,
+    nowSec: input.nowSec,
+  });
+  if (!byUser.allowed) return blocked(byUser.retryAfterSec);
   return { ok: true };
 }
 

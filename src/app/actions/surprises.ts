@@ -22,7 +22,7 @@ export async function createSurpriseAction(
   if (!user) redirect("/login");
   const result = await createSurprise(await getDb(), user.id, surpriseInputFromForm(formData));
   if (!result.ok) return { error: result.error };
-  redirect("/dashboard"); // redirect() throws internally, so it must stay outside any try/catch
+  redirect(`/dashboard/${result.value.id}/qr`); // redirect() throws internally, so it must stay outside any try/catch
 }
 
 function readId(formData: FormData): string | null {
