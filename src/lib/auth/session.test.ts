@@ -90,3 +90,11 @@ test("deleting a user invalidates their sessions", async () => {
   await db.delete(users).where(eq(users.id, uid));
   assert.equal(await getSessionUser(db, token), null);
 });
+
+test("an explicit `now` overrides the database clock", async () => {
+  const uid = await makeUser("clock@example.com");
+  const { token } = await createSession(db, uid);
+  assert.notEqual(await getSessionUser(db, token), null);
+  const farFuture = new Date(Date.now() + SESSION_TTL_MS + 60_000);
+  assert.equal(await getSessionUser(db, token, farFuture), null);
+});

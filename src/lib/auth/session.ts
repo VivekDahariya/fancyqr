@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import type { Db } from "../../db/client.ts";
 import { sessions, users } from "../../db/schema.ts";
 import { hashToken, isSessionToken, newSessionToken } from "./tokens.ts";
@@ -20,18 +20,22 @@ export async function createSession(
   return { token, expiresAt };
 }
 
-/** Resolves a raw cookie value to a user, or null. Never throws on bad input. */
+/**
+ * Resolves a raw cookie value to a user, or null. Never throws on bad input.
+ * Without an explicit `now`, expiry is checked against the database clock: reading the
+ * JS clock (new Date()) during render is rejected under Next.js Cache Components.
+ */
 export async function getSessionUser(
   db: Db,
   token: unknown,
-  now: Date = new Date(),
+  now?: Date,
 ): Promise<SessionUser | null> {
   if (!isSessionToken(token)) return null;
   const rows = await db
     .select({ id: users.id, email: users.email })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now)))
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now ?? sql`(unixepoch())`)))
     .limit(1);
   return rows[0] ?? null;
 }
