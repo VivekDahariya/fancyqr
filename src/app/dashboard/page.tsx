@@ -6,6 +6,7 @@ import { getCurrentUser } from "../../lib/auth/current-user.ts";
 import { listOwnedSurprises } from "../../lib/surprises/service.ts";
 import { logoutAction } from "../actions/auth.ts";
 import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises.ts";
+import { AutoRefresh } from "../ui/auto-refresh.tsx";
 
 export const metadata = { title: "Dashboard - FancyQR" };
 
@@ -33,6 +34,7 @@ async function DashboardContent() {
   const surprises = await listOwnedSurprises(await getDb(), user.id);
   return (
     <>
+      <AutoRefresh intervalMs={5000} />
       <p>Signed in as {user.email}</p>
       <form action={logoutAction}>
         <button type="submit">Log out</button>
