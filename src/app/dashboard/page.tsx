@@ -50,7 +50,8 @@ async function DashboardContent() {
               <strong>{s.title}</strong> - {statusOf(s)}
               <br />
               {s.scansUsed} of {s.maxScans} views used, {s.viewersUsed} of {s.maxViewers} devices
-              used, saving {s.allowDownload ? "allowed" : "not allowed"}, created{" "}
+              used ({s.maxScansPerDevice} views per device), saving{" "}
+              {s.allowDownload ? "allowed" : "not allowed"}, created{" "}
               {s.createdAt.toISOString().slice(0, 10)}
               {!s.revoked ? (
                 <>

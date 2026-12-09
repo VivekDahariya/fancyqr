@@ -12,6 +12,7 @@ export function surpriseInputFromForm(form: FormData): unknown {
     title: form.get("title"),
     textBody: form.get("textBody"),
     maxScans: toNumber(form.get("maxScans")),
+    maxScansPerDevice: toNumber(form.get("maxScansPerDevice")),
     maxViewers: toNumber(form.get("maxViewers")),
     allowDownload: form.get("allowDownload") === "on",
   };

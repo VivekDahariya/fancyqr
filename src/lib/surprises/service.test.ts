@@ -117,20 +117,21 @@ test("surprises: a view returns exactly the public fields, no ids, token or owne
   assert.deepEqual(Object.keys(r.surprise).sort(), [
     "allowDownload",
     "mediaKind",
-    "scansRemaining",
     "textBody",
     "title",
   ]);
-  assert.equal(r.surprise.scansRemaining, 4);
+  // the viewer is not told how many views remain; the owner-side count still moved
+  assert.equal((await getOwnedSurprise(db, owner, s.id))?.scansUsed, 1);
   assert.equal(r.surprise.textBody, "Happy birthday!");
 });
 
 test("surprises: every view counts toward max_scans, including the same device reopening", async () => {
   const owner = await makeUser("scans@example.com");
   const s = await make(owner, { maxScans: 3, maxViewers: 5 });
-  for (const expectedRemaining of [2, 1, 0]) {
+  for (const expectedUsed of [1, 2, 3]) {
     const r = await viewSurprise(db, s.shareToken, "A");
-    assert.equal(r.status === "ok" && r.surprise.scansRemaining, expectedRemaining);
+    assert.equal(r.status, "ok");
+    assert.equal((await getOwnedSurprise(db, owner, s.id))?.scansUsed, expectedUsed);
   }
   assert.deepEqual(await viewSurprise(db, s.shareToken, "A"), { status: "limit_reached" });
   assert.deepEqual(await viewSurprise(db, s.shareToken, "B"), { status: "limit_reached" });
@@ -213,4 +214,85 @@ test("surprises: per-device scan counters track each device and ignore rejected 
   assert.equal(byHash.get(hashToken("A")), 2);
   assert.equal(byHash.get(hashToken("B")), 1);
   assert.equal(rows.length, 2);
+});
+
+test("surprises: a device stops at its per-device cap while other devices continue", async () => {
+  const owner = await makeUser("devcap@example.com");
+  const s = await make(owner, { maxScans: 6, maxViewers: 3, maxScansPerDevice: 2 });
+  assert.equal((await viewSurprise(db, s.shareToken, "A")).status, "ok");
+  assert.equal((await viewSurprise(db, s.shareToken, "A")).status, "ok");
+  assert.deepEqual(await viewSurprise(db, s.shareToken, "A"), { status: "device_limit_reached" });
+  assert.equal((await viewSurprise(db, s.shareToken, "B")).status, "ok");
+  const row = (await db.select().from(surprises).where(eq(surprises.id, s.id)))[0];
+  assert.equal(row.scansUsed, 3); // the refused attempt used nothing
+  const rows = await db.select().from(viewers).where(eq(viewers.surpriseId, s.id));
+  const per = new Map(rows.map((r) => [r.viewerHash, r.scans]));
+  assert.equal(per.get(hashToken("A")), 2);
+  assert.equal(per.get(hashToken("B")), 1);
+});
+
+test("surprises: a full device list and a device at its cap give different results", async () => {
+  const owner = await makeUser("devcap2@example.com");
+  const s = await make(owner, { maxScans: 10, maxViewers: 1, maxScansPerDevice: 2 });
+  await viewSurprise(db, s.shareToken, "A");
+  await viewSurprise(db, s.shareToken, "A");
+  assert.deepEqual(await viewSurprise(db, s.shareToken, "A"), { status: "device_limit_reached" });
+  assert.deepEqual(await viewSurprise(db, s.shareToken, "B"), { status: "viewers_full" });
+});
+
+test("surprises: a used-up total is reported even when the device is also at its cap", async () => {
+  const owner = await makeUser("devcap3@example.com");
+  const s = await make(owner, { maxScans: 2, maxViewers: 2, maxScansPerDevice: 2 });
+  await viewSurprise(db, s.shareToken, "A");
+  await viewSurprise(db, s.shareToken, "A");
+  assert.deepEqual(await viewSurprise(db, s.shareToken, "A"), { status: "limit_reached" });
+});
+
+test("surprises: createSurprise rejects a per-device cap below 1 or above the total", async () => {
+  const owner = await makeUser("devcap4@example.com");
+  const before = (await db.select().from(surprises)).length;
+  for (const maxScansPerDevice of [0, 6]) {
+    const r = await createSurprise(db, owner, {
+      title: "T",
+      textBody: "x",
+      maxScans: 5,
+      maxViewers: 1,
+      maxScansPerDevice,
+    });
+    assert.equal(r.ok, false, String(maxScansPerDevice));
+  }
+  assert.equal((await db.select().from(surprises)).length, before);
+  const ok = await createSurprise(db, owner, {
+    title: "T",
+    textBody: "x",
+    maxScans: 5,
+    maxViewers: 1,
+    maxScansPerDevice: 5,
+  });
+  assert.equal(ok.ok, true);
+});
+
+test("surprises: stress - 20 simultaneous opens from one device respect its cap", async () => {
+  const owner = await makeUser("devcap5@example.com");
+  const s = await make(owner, { maxScans: 10, maxViewers: 3, maxScansPerDevice: 3 });
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => viewSurprise(db, s.shareToken, "same")),
+  );
+  assert.equal(results.filter((r) => r.status === "ok").length, 3);
+  assert.ok(results.every((r) => r.status === "ok" || r.status === "device_limit_reached"));
+});
+
+test("surprises: stress - 30 simultaneous opens across 10 devices keep both caps", async () => {
+  const owner = await makeUser("devcap6@example.com");
+  const s = await make(owner, { maxScans: 15, maxViewers: 10, maxScansPerDevice: 2 });
+  const results = await Promise.all(
+    Array.from({ length: 30 }, (_, i) => viewSurprise(db, s.shareToken, `dev-${i % 10}`)),
+  );
+  assert.equal(results.filter((r) => r.status === "ok").length, 15);
+  const row = (await db.select().from(surprises).where(eq(surprises.id, s.id)))[0];
+  assert.equal(row.scansUsed, 15);
+  const rows = await db.select().from(viewers).where(eq(viewers.surpriseId, s.id));
+  assert.ok(rows.length <= 10);
+  assert.ok(rows.every((r) => r.scans <= 2));
+  assert.equal(rows.reduce((n, r) => n + r.scans, 0), 15);
 });

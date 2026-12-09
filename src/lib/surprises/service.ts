@@ -14,6 +14,7 @@ const ownedFields = {
   shareToken: surprises.shareToken,
   maxScans: surprises.maxScans,
   maxViewers: surprises.maxViewers,
+  maxScansPerDevice: surprises.maxScansPerDevice,
   allowDownload: surprises.allowDownload,
   scansUsed: surprises.scansUsed,
   revoked: surprises.revoked,
@@ -41,6 +42,7 @@ export async function createSurprise(
     shareToken,
     maxScans: parsed.value.maxScans,
     maxViewers: parsed.value.maxViewers,
+    maxScansPerDevice: parsed.value.maxScansPerDevice,
     allowDownload: parsed.value.allowDownload,
   });
   return { ok: true, value: { id, shareToken } };
@@ -88,17 +90,18 @@ export type ViewableSurprise = {
   textBody: string | null;
   mediaKind: "image" | "video" | "none";
   allowDownload: boolean;
-  scansRemaining: number;
 };
 
 export type ViewResult =
   | { status: "ok"; surprise: ViewableSurprise }
   | { status: "not_found" } // unknown, malformed or revoked: indistinguishable on purpose
   | { status: "limit_reached" } // total scans used up
+  | { status: "device_limit_reached" } // this device used up its views-per-device allowance
   | { status: "viewers_full" }; // a new device, but max_viewers distinct devices already exist
 
 /**
- * Every successful view counts toward max_scans (including a device reopening it).
+ * Every successful view counts toward max_scans (including a device reopening it), but a
+ * single device can use at most max_scans_per_device of them.
  * A new device is admitted only while fewer than max_viewers devices exist; existing
  * devices can keep reopening until max_scans is used up.
  * viewerKey is the device id from the viewer's cookie; only its hash is stored.
@@ -135,8 +138,9 @@ export async function viewSurprise(
         sql: `UPDATE surprises SET scans_used = scans_used + 1
               WHERE share_token = ? AND revoked = 0 AND scans_used < max_scans
                 AND EXISTS (SELECT 1 FROM viewers v
-                            WHERE v.surprise_id = surprises.id AND v.viewer_hash = ?)
-              RETURNING title, text_body, media_kind, allow_download, scans_used, max_scans`,
+                            WHERE v.surprise_id = surprises.id AND v.viewer_hash = ?
+                              AND v.scans < surprises.max_scans_per_device)
+              RETURNING title, text_body, media_kind, allow_download`,
         args: [shareToken, viewerHash],
       },
       // 3. Per-device counter, only if step 2 actually changed a row.
@@ -159,18 +163,26 @@ export async function viewSurprise(
         textBody: row.text_body === null ? null : String(row.text_body),
         mediaKind: String(row.media_kind) as ViewableSurprise["mediaKind"],
         allowDownload: Number(row.allow_download) === 1,
-        scansRemaining: Number(row.max_scans) - Number(row.scans_used),
       },
     };
   }
 
   // Nothing was consumed. This read only chooses the message; it changes nothing.
   const why = await client.execute({
-    sql: `SELECT revoked, scans_used >= max_scans AS exhausted FROM surprises WHERE share_token = ?`,
-    args: [shareToken],
+    sql: `SELECT s.revoked AS revoked,
+                 s.scans_used >= s.max_scans AS exhausted,
+                 v.scans AS device_scans,
+                 s.max_scans_per_device AS device_cap
+          FROM surprises s
+          LEFT JOIN viewers v ON v.surprise_id = s.id AND v.viewer_hash = ?
+          WHERE s.share_token = ?`,
+    args: [viewerHash, shareToken],
   });
   const info = why.rows[0];
   if (!info || Number(info.revoked) === 1) return { status: "not_found" };
   if (Number(info.exhausted) === 1) return { status: "limit_reached" };
+  if (info.device_scans !== null && Number(info.device_scans) >= Number(info.device_cap)) {
+    return { status: "device_limit_reached" };
+  }
   return { status: "viewers_full" };
 }

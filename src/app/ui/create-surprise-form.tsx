@@ -40,6 +40,19 @@ export function CreateSurpriseForm({ limits }: { limits: SurpriseLimits }) {
         />
       </div>
       <div>
+        <label htmlFor="maxScansPerDevice">Views allowed per device</label>
+        <input
+          id="maxScansPerDevice"
+          name="maxScansPerDevice"
+          type="number"
+          required
+          min={1}
+          max={limits.maxScans}
+          step={1}
+          defaultValue={3}
+        />
+      </div>
+      <div>
         <label htmlFor="maxViewers">Different devices allowed</label>
         <input
           id="maxViewers"

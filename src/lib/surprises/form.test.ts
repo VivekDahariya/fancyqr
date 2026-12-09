@@ -9,6 +9,7 @@ function makeForm(overrides: Record<string, string | File | null> = {}): FormDat
     textBody: "Wishing you the best year yet!",
     maxScans: "10",
     maxViewers: "3",
+    maxScansPerDevice: "3",
     allowDownload: "on",
     ...overrides,
   };
@@ -67,8 +68,22 @@ test("surprise form: extra fields such as ownerId or scansUsed are never read", 
   assert.deepEqual(Object.keys(input).sort(), [
     "allowDownload",
     "maxScans",
+    "maxScansPerDevice",
     "maxViewers",
     "textBody",
     "title",
   ]);
+});
+
+test("surprise form: views per device maps to a number, must be 1..total views, and cannot be omitted", () => {
+  const r = parseNewSurprise(surpriseInputFromForm(makeForm({ maxScansPerDevice: "4" })));
+  assert.ok(r.ok);
+  assert.equal(r.value.maxScansPerDevice, 4);
+  // makeForm uses 10 total views, so 11 is above the total
+  for (const v of ["", "  ", "abc", "0", "2.5", "11"]) {
+    const bad = parseNewSurprise(surpriseInputFromForm(makeForm({ maxScansPerDevice: v })));
+    assert.equal(bad.ok, false, `maxScansPerDevice=${JSON.stringify(v)}`);
+  }
+  // a forged form that leaves the field out is rejected rather than skipping the cap
+  assert.equal(parseNewSurprise(surpriseInputFromForm(makeForm({ maxScansPerDevice: null }))).ok, false);
 });

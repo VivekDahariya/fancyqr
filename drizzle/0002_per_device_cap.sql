@@ -1,0 +1,1 @@
+ALTER TABLE `surprises` ADD `max_scans_per_device` integer DEFAULT 1000 NOT NULL;

@@ -10,6 +10,7 @@ export type NewSurprise = {
   textBody: string;
   maxScans: number;
   maxViewers: number;
+  maxScansPerDevice: number;
   allowDownload: boolean;
 };
 
@@ -45,6 +46,18 @@ export function parseNewSurprise(input: unknown): Result<NewSurprise> {
     return fail(`Different viewers must be a whole number from 1 to ${MAX_VIEWERS_LIMIT}.`);
   }
 
+  // Views one device may use. Optional: when omitted, a device may use all of the total views.
+  let maxScansPerDevice: number = i.maxScans;
+  if (i.maxScansPerDevice !== undefined) {
+    if (!intInRange(i.maxScansPerDevice, 1, MAX_SCANS_LIMIT)) {
+      return fail(`Views per device must be a whole number from 1 to ${MAX_SCANS_LIMIT}.`);
+    }
+    if (i.maxScansPerDevice > i.maxScans) {
+      return fail("Views per device cannot be more than the total views.");
+    }
+    maxScansPerDevice = i.maxScansPerDevice;
+  }
+
   let allowDownload = false;
   if (i.allowDownload !== undefined) {
     if (typeof i.allowDownload !== "boolean") return fail("Invalid download setting.");
@@ -53,6 +66,13 @@ export function parseNewSurprise(input: unknown): Result<NewSurprise> {
 
   return {
     ok: true,
-    value: { title, textBody, maxScans: i.maxScans, maxViewers: i.maxViewers, allowDownload },
+    value: {
+      title,
+      textBody,
+      maxScans: i.maxScans,
+      maxViewers: i.maxViewers,
+      maxScansPerDevice,
+      allowDownload,
+    },
   };
 }

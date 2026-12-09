@@ -15,6 +15,13 @@
       "when": 1796808079886,
       "tag": "0001_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796815094692,
+      "tag": "0002_per_device_cap",
+      "breakpoints": true
     }
   ]
 }

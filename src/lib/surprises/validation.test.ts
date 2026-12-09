@@ -7,7 +7,7 @@ const valid = { title: "  Happy Birthday!  ", textBody: " Hope it's great ", max
 test("parseNewSurprise accepts valid input, trims, and defaults allowDownload to false", () => {
   assert.deepEqual(parseNewSurprise(valid), {
     ok: true,
-    value: { title: "Happy Birthday!", textBody: "Hope it's great", maxScans: 5, maxViewers: 2, allowDownload: false },
+    value: { title: "Happy Birthday!", textBody: "Hope it's great", maxScans: 5, maxViewers: 2, maxScansPerDevice: 5, allowDownload: false },
   });
   const r = parseNewSurprise({ ...valid, allowDownload: true });
   assert.equal(r.ok && r.value.allowDownload, true);
@@ -50,5 +50,18 @@ test("parseNewSurprise requires allowDownload to be a boolean when present", () 
 test("parseNewSurprise rejects non-object input", () => {
   for (const b of [undefined, null, "x", 5, []]) {
     assert.equal(parseNewSurprise(b).ok, false, JSON.stringify(b));
+  }
+});
+
+test("parseNewSurprise: maxScansPerDevice defaults to maxScans and must be 1..maxScans", () => {
+  const d = parseNewSurprise(valid);
+  assert.ok(d.ok);
+  assert.equal(d.value.maxScansPerDevice, 5);
+  const two = parseNewSurprise({ ...valid, maxScansPerDevice: 2 });
+  assert.ok(two.ok);
+  assert.equal(two.value.maxScansPerDevice, 2);
+  assert.equal(parseNewSurprise({ ...valid, maxScansPerDevice: 5 }).ok, true);
+  for (const v of [0, -1, 6, 1.5, "2", null, NaN]) {
+    assert.equal(parseNewSurprise({ ...valid, maxScansPerDevice: v }).ok, false, String(v));
   }
 });

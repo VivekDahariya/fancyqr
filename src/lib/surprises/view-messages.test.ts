@@ -7,9 +7,10 @@ test("view messages: each failure has its own non-empty message", () => {
     viewFailureMessage("not_found"),
     viewFailureMessage("limit_reached"),
     viewFailureMessage("viewers_full"),
+    viewFailureMessage("device_limit_reached"),
   ];
   assert.ok(messages.every((m) => m.length > 0));
-  assert.equal(new Set(messages).size, 3);
+  assert.equal(new Set(messages).size, 4);
 });
 
 test("view messages: not_found is generic and does not hint at revoked, deleted or expired", () => {

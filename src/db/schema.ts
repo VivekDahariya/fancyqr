@@ -49,6 +49,8 @@ export const surprises = sqliteTable(
     shareToken: text("share_token").notNull().unique(),
     maxScans: integer("max_scans").notNull(),
     maxViewers: integer("max_viewers").notNull(),
+    // Views one device may use. 1000 on pre-existing rows keeps their old behaviour (no per-device limit).
+    maxScansPerDevice: integer("max_scans_per_device").notNull().default(1000),
     allowDownload: integer("allow_download", { mode: "boolean" })
       .notNull()
       .default(false),
