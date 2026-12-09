@@ -5,6 +5,7 @@ import {
   integer,
   primaryKey,
   index,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 const createdAt = () =>
@@ -47,6 +48,11 @@ export const surprises = sqliteTable(
     mediaMime: text("media_mime"),
     mediaBytes: integer("media_bytes"),
     shareToken: text("share_token").notNull().unique(),
+    // The 64x64 drawing as 4096 digits (0-7), kept so the owner can re-download the QR image.
+    // Null on rows created before the drawing feature.
+    drawing: text("drawing"),
+    // sha256 (hex) of the drawing. Unique: one drawing belongs to one surprise at a time.
+    drawingDigest: text("drawing_digest"),
     maxScans: integer("max_scans").notNull(),
     maxViewers: integer("max_viewers").notNull(),
     // Views one device may use. 1000 on pre-existing rows keeps their old behaviour (no per-device limit).
@@ -58,7 +64,10 @@ export const surprises = sqliteTable(
     revoked: integer("revoked", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("surprises_owner_idx").on(t.ownerId)],
+  (t) => [
+    index("surprises_owner_idx").on(t.ownerId),
+    uniqueIndex("surprises_drawing_digest_uq").on(t.drawingDigest),
+  ],
 );
 
 export const viewers = sqliteTable(
