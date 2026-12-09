@@ -8,6 +8,8 @@ import {
   readSessionCookie,
   setSessionCookie,
 } from "../../lib/auth/cookies.ts";
+import { checkLoginAllowed, checkSignupAllowed } from "../../lib/auth/limits.ts";
+import { getClientIp } from "../../lib/auth/request-ip.ts";
 import { createSession, deleteSession } from "../../lib/auth/session.ts";
 
 export type FormState = { error?: string } | undefined;
@@ -25,7 +27,10 @@ export async function signupAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const result = await signUp(await getDb(), {
+  const db = await getDb();
+  const gate = await checkSignupAllowed(db, { ip: await getClientIp() });
+  if (!gate.ok) return { error: gate.error };
+  const result = await signUp(db, {
     email: formData.get("email"),
     password: formData.get("password"),
   });
@@ -38,7 +43,13 @@ export async function loginAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const result = await logIn(await getDb(), {
+  const db = await getDb();
+  const gate = await checkLoginAllowed(db, {
+    ip: await getClientIp(),
+    email: formData.get("email"),
+  });
+  if (!gate.ok) return { error: gate.error };
+  const result = await logIn(db, {
     email: formData.get("email"),
     password: formData.get("password"),
   });
