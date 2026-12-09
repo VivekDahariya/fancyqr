@@ -1,0 +1,75 @@
+import { sql } from "drizzle-orm";
+import {
+  sqliteTable,
+  text,
+  integer,
+  primaryKey,
+  index,
+} from "drizzle-orm/sqlite-core";
+
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`);
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: createdAt(),
+});
+
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const surprises = sqliteTable(
+  "surprises",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    textBody: text("text_body"),
+    mediaKind: text("media_kind", { enum: ["image", "video", "none"] })
+      .notNull()
+      .default("none"),
+    mediaKey: text("media_key"),
+    mediaMime: text("media_mime"),
+    mediaBytes: integer("media_bytes"),
+    shareToken: text("share_token").notNull().unique(),
+    maxScans: integer("max_scans").notNull(),
+    maxViewers: integer("max_viewers").notNull(),
+    allowDownload: integer("allow_download", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    scansUsed: integer("scans_used").notNull().default(0),
+    revoked: integer("revoked", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("surprises_owner_idx").on(t.ownerId)],
+);
+
+export const viewers = sqliteTable(
+  "viewers",
+  {
+    surpriseId: text("surprise_id")
+      .notNull()
+      .references(() => surprises.id, { onDelete: "cascade" }),
+    viewerHash: text("viewer_hash").notNull(),
+    scans: integer("scans").notNull().default(0),
+    firstSeen: integer("first_seen", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [primaryKey({ columns: [t.surpriseId, t.viewerHash] })],
+);
