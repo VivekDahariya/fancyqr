@@ -73,3 +73,15 @@ export const viewers = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.surpriseId, t.viewerHash] })],
 );
+
+// Fixed-window attempt counters for rate limiting. `key` is "<scope>:<sha256(identifier)>",
+// so raw emails and IP addresses are never stored. window_start is unix seconds.
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    windowStart: integer("window_start").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [index("rate_limits_window_idx").on(t.windowStart)],
+);
