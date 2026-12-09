@@ -53,6 +53,15 @@ async function DashboardContent() {
               used, saving {s.allowDownload ? "allowed" : "not allowed"}, created{" "}
               {s.createdAt.toISOString().slice(0, 10)}
               {!s.revoked ? (
+                <>
+                  <br />
+                  Share path:{" "}
+                  <Link href={`/s/${s.shareToken}`} prefetch={false}>
+                    /s/{s.shareToken}
+                  </Link>
+                </>
+              ) : null}
+              {!s.revoked ? (
                 <form action={revokeSurpriseAction}>
                   <input type="hidden" name="id" value={s.id} />
                   <button type="submit">Revoke link</button>

@@ -7,7 +7,7 @@ import type { Client } from "@libsql/client";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { createDb, type Db } from "../../db/client.ts";
 import { rateLimits } from "../../db/schema.ts";
-import { checkLoginAllowed, checkSignupAllowed, POLICY } from "./limits.ts";
+import { checkLoginAllowed, checkSignupAllowed, checkViewAllowed, POLICY } from "./limits.ts";
 
 let db: Db;
 let client: Client;
@@ -86,4 +86,12 @@ test("limits: the retry message rounds up to whole minutes and uses the singular
   assert.ok(!early.ok && /Try again in 60 minutes\./.test(early.error), JSON.stringify(early));
   const late = await checkSignupAllowed(db, { ip: "5.5.5.5", nowSec: 30_000 + 3590 });
   assert.ok(!late.ok && /Try again in 1 minute\./.test(late.error), JSON.stringify(late));
+});
+
+test("limits: viewing is blocked per IP after the limit; other IPs are independent", async () => {
+  for (let i = 0; i < POLICY.viewIp.limit; i++) {
+    assert.deepEqual(await checkViewAllowed(db, { ip: "6.6.6.6", nowSec: 40_000 }), { ok: true });
+  }
+  assert.equal((await checkViewAllowed(db, { ip: "6.6.6.6", nowSec: 40_000 })).ok, false);
+  assert.deepEqual(await checkViewAllowed(db, { ip: "6.6.6.7", nowSec: 40_000 }), { ok: true });
 });
