@@ -1,7 +1,11 @@
-import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { getDb } from "../../db/index.ts";
 import { getCurrentUser } from "../../lib/auth/current-user.ts";
+import { listOwnedSurprises } from "../../lib/surprises/service.ts";
 import { logoutAction } from "../actions/auth.ts";
+import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises.ts";
 
 export const metadata = { title: "Dashboard - FancyQR" };
 
@@ -17,15 +21,51 @@ export default function DashboardPage() {
   );
 }
 
+function statusOf(s: { revoked: boolean; scansUsed: number; maxScans: number }): string {
+  if (s.revoked) return "Revoked";
+  if (s.scansUsed >= s.maxScans) return "All views used";
+  return "Active";
+}
+
 async function DashboardContent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const surprises = await listOwnedSurprises(await getDb(), user.id);
   return (
     <>
       <p>Signed in as {user.email}</p>
       <form action={logoutAction}>
         <button type="submit">Log out</button>
       </form>
+      <p>
+        <Link href="/dashboard/new">Create a surprise</Link>
+      </p>
+      <h2>Your surprises</h2>
+      {surprises.length === 0 ? (
+        <p>You have not created any surprises yet.</p>
+      ) : (
+        <ul>
+          {surprises.map((s) => (
+            <li key={s.id}>
+              <strong>{s.title}</strong> - {statusOf(s)}
+              <br />
+              {s.scansUsed} of {s.maxScans} views used, {s.viewersUsed} of {s.maxViewers} devices
+              used, saving {s.allowDownload ? "allowed" : "not allowed"}, created{" "}
+              {s.createdAt.toISOString().slice(0, 10)}
+              {!s.revoked ? (
+                <form action={revokeSurpriseAction}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <button type="submit">Revoke link</button>
+                </form>
+              ) : null}
+              <form action={deleteSurpriseAction}>
+                <input type="hidden" name="id" value={s.id} />
+                <button type="submit">Delete</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
