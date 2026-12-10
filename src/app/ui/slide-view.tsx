@@ -3,6 +3,7 @@ import { LINE_SHAPES } from "../../lib/deck/config.ts";
 import { shapeParts } from "../../lib/deck/shapes.ts";
 import { FONT_STACKS, emojiSizeCqw, slideBackgroundCss } from "../../lib/deck/stage.ts";
 import type { Deck, DeckElement, Slide } from "../../lib/deck/types.ts";
+import "./fonts.ts";
 import styles from "./slide-view.module.css";
 
 // Everything here is built from the validated deck as React elements: text is only ever text, and
