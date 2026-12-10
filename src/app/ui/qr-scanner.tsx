@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { openByQrAction } from "../actions/scan.ts";
+import { openByQrAction, type OpenedSurprise } from "../actions/scan.ts";
 import { partsFromImage } from "../../lib/pixelqr/codec.ts";
 import { fitWithin } from "../../lib/pixelqr/fit.ts";
-import type { ViewableSurprise } from "../../lib/surprises/service.ts";
+import { DeckViewer } from "./deck-viewer.tsx";
 
 // Big photos are shrunk before they are read into memory. A QR cell stays far above the decoder's
 // minimum size even for a 16-megapixel photo.
@@ -15,7 +15,7 @@ type Phase =
   | { kind: "reading" }
   | { kind: "opening" }
   | { kind: "error"; message: string }
-  | { kind: "opened"; surprise: ViewableSurprise };
+  | { kind: "opened"; surprise: OpenedSurprise };
 
 function nextFrame(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -67,8 +67,14 @@ export function QrScanner() {
     const s = phase.surprise;
     return (
       <article>
-        <h2>{s.title}</h2>
-        {s.textBody ? <p style={{ whiteSpace: "pre-wrap" }}>{s.textBody}</p> : null}
+        {s.deck ? (
+          <DeckViewer deck={s.deck} />
+        ) : (
+          <>
+            <h2>{s.title}</h2>
+            {s.textBody ? <p style={{ whiteSpace: "pre-wrap" }}>{s.textBody}</p> : null}
+          </>
+        )}
         <p style={{ marginTop: 16 }}>
           <button type="button" onClick={() => setPhase({ kind: "idle" })}>
             Scan another QR
