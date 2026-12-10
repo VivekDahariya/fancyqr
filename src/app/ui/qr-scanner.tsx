@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import { openByQrAction } from "../actions/scan.ts";
+import { partsFromImage } from "../../lib/pixelqr/codec.ts";
+import { fitWithin } from "../../lib/pixelqr/fit.ts";
+import type { ViewableSurprise } from "../../lib/surprises/service.ts";
+
+// Big photos are shrunk before they are read into memory. A QR cell stays far above the decoder's
+// minimum size even for a 16-megapixel photo.
+const MAX_PIXELS = 16_000_000;
+
+type Phase =
+  | { kind: "idle" }
+  | { kind: "reading" }
+  | { kind: "opening" }
+  | { kind: "error"; message: string }
+  | { kind: "opened"; surprise: ViewableSurprise };
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+export function QrScanner() {
+  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const busy = phase.kind === "reading" || phase.kind === "opening";
+
+  async function handleFile(file: File) {
+    setPhase({ kind: "reading" });
+    await nextFrame(); // let "Reading..." show before the decoder keeps the page busy
+    let token: string;
+    let drawing: string;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = fitWithin(bitmap.width, bitmap.height, MAX_PIXELS);
+      const canvas = document.createElement("canvas");
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("no canvas");
+      ctx.fillStyle = "#ffffff"; // see-through pixels count as white
+      ctx.fillRect(0, 0, size.width, size.height);
+      ctx.drawImage(bitmap, 0, 0, size.width, size.height);
+      bitmap.close();
+      const parts = partsFromImage(ctx.getImageData(0, 0, size.width, size.height));
+      if (!parts.ok) {
+        setPhase({ kind: "error", message: parts.error });
+        return;
+      }
+      token = parts.value.token;
+      drawing = parts.value.drawing;
+    } catch {
+      setPhase({ kind: "error", message: "That file could not be read as an image." });
+      return;
+    }
+
+    setPhase({ kind: "opening" });
+    try {
+      const result = await openByQrAction(token, drawing);
+      setPhase(result.status === "ok" ? { kind: "opened", surprise: result.surprise } : { kind: "error", message: result.message });
+    } catch {
+      setPhase({ kind: "error", message: "Something went wrong. Please try again." });
+    }
+  }
+
+  if (phase.kind === "opened") {
+    const s = phase.surprise;
+    return (
+      <article>
+        <h2>{s.title}</h2>
+        {s.textBody ? <p style={{ whiteSpace: "pre-wrap" }}>{s.textBody}</p> : null}
+        <p style={{ marginTop: 16 }}>
+          <button type="button" onClick={() => setPhase({ kind: "idle" })}>
+            Scan another QR
+          </button>
+        </p>
+      </article>
+    );
+  }
+
+  return (
+    <div>
+      <p>
+        Choose the QR image you were sent. Opening a surprise uses one of its limited views.
+        The image is read inside your browser; only the secret code in it is sent to the server.
+      </p>
+      <p style={{ margin: "12px 0" }}>
+        <label htmlFor="qr-file">QR image: </label>
+        <input
+          id="qr-file"
+          type="file"
+          accept="image/*"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // choosing the same file again must work too
+            if (file) void handleFile(file);
+          }}
+        />
+      </p>
+      {phase.kind === "reading" ? <p role="status">Reading the image...</p> : null}
+      {phase.kind === "opening" ? <p role="status">Opening...</p> : null}
+      {phase.kind === "error" ? <p role="alert">{phase.message}</p> : null}
+    </div>
+  );
+}

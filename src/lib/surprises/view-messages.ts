@@ -1,7 +1,7 @@
 export type ViewFailure = "not_found" | "limit_reached" | "viewers_full" | "device_limit_reached";
 
 // Missing, malformed and revoked links all share this one message on purpose.
-export const UNAVAILABLE_MESSAGE = "This surprise isn't available.";
+export const UNAVAILABLE_MESSAGE = "This QR doesn't belong here.";
 
 export function viewFailureMessage(status: ViewFailure): string {
   switch (status) {
