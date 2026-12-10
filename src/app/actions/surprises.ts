@@ -3,10 +3,11 @@
 import { redirect } from "next/navigation";
 import { getDb } from "../../db/index.ts";
 import { getCurrentUser } from "../../lib/auth/current-user.ts";
+import { deleteSurpriseWithFiles } from "../../lib/media/cleanup.ts";
+import { getStorage } from "../../lib/storage/index.ts";
 import { surpriseInputFromForm } from "../../lib/surprises/form.ts";
 import {
   createSurprise,
-  deleteOwnedSurprise,
   revokeOwnedSurprise,
 } from "../../lib/surprises/service.ts";
 
@@ -43,6 +44,6 @@ export async function deleteSurpriseAction(formData: FormData): Promise<void> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const id = readId(formData);
-  if (id) await deleteOwnedSurprise(await getDb(), user.id, id);
+  if (id) await deleteSurpriseWithFiles(await getDb(), getStorage(), user.id, id);
   redirect("/dashboard");
 }

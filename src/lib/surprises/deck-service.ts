@@ -5,6 +5,7 @@ import { countElements } from "../deck/edit.ts";
 import { MSG_EMPTY_DECK } from "../deck/elements.ts";
 import type { Deck } from "../deck/types.ts";
 import { mediaRefs, parseDeckJson } from "../deck/validate.ts";
+import { MSG_MEDIA_MISSING } from "../media/messages.ts";
 import { fail, ok, type Result } from "../pixelqr/result.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "./validation.ts";
 
@@ -12,7 +13,7 @@ import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "./validation.ts";
 // checked here and the stored deck is the validator's clean copy, never the submitted text.
 
 export { MSG_EMPTY_DECK };
-export const MSG_MEDIA_NOT_YET = "Pictures and videos cannot be added yet.";
+export { MSG_MEDIA_MISSING };
 
 export type NewDeckSurprise = {
   title: string;
@@ -50,11 +51,6 @@ export function parseNewDeckSurprise(input: unknown): Result<NewDeckSurprise> {
   const deck = parseDeckJson(i.deckJson);
   if (!deck.ok) return deck;
   if (countElements(deck.value) === 0) return fail(MSG_EMPTY_DECK);
-  // Uploaded files arrive with the upload step. Until then a deck that points at a file is refused,
-  // so nothing can reference a file that was never checked as belonging to this owner.
-  const refs = mediaRefs(deck.value);
-  if (refs.imageIds.length + refs.videoIds.length > 0) return fail(MSG_MEDIA_NOT_YET);
-
   return ok({
     title,
     maxScans: i.maxScans,
@@ -65,7 +61,16 @@ export function parseNewDeckSurprise(input: unknown): Result<NewDeckSurprise> {
   });
 }
 
-/** The owner always comes from the session. The row is written in one INSERT, so it exists whole or not at all. */
+const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");
+
+/**
+ * The owner always comes from the session. A deck that uses uploaded files may only use files this owner
+ * uploaded, of the right kind, that no surprise has claimed yet. The surprise row and the claim on its files
+ * are ONE atomic batch: the row is inserted only if every file can be claimed, and the claim runs in the same
+ * unit. So either the surprise exists with all its files, or nothing changed, even when two saves race for the
+ * same picture. (A batch, not an interactive transaction: on a local file database two open transactions in one
+ * process would wait on each other.)
+ */
 export async function createDeckSurprise(
   db: Db,
   ownerId: string,
@@ -75,18 +80,69 @@ export async function createDeckSurprise(
   if (!parsed.ok) return parsed;
   const id = newId();
   const shareToken = newShareToken();
-  await db.insert(surprises).values({
-    id,
-    ownerId,
-    title: parsed.value.title,
-    textBody: null,
-    content: JSON.stringify(parsed.value.deck),
-    mediaKind: "none",
-    shareToken,
-    maxScans: parsed.value.maxScans,
-    maxViewers: parsed.value.maxViewers,
-    maxScansPerDevice: parsed.value.maxScansPerDevice,
-    allowDownload: parsed.value.allowDownload,
-  });
+  const refs = mediaRefs(parsed.value.deck);
+  const imageIds = [...new Set(refs.imageIds)];
+  const videoIds = [...new Set(refs.videoIds)];
+
+  if (imageIds.length === 0 && videoIds.length === 0) {
+    await db.insert(surprises).values({
+      id,
+      ownerId,
+      title: parsed.value.title,
+      textBody: null,
+      content: JSON.stringify(parsed.value.deck),
+      mediaKind: "none",
+      shareToken,
+      maxScans: parsed.value.maxScans,
+      maxViewers: parsed.value.maxViewers,
+      maxScansPerDevice: parsed.value.maxScansPerDevice,
+      allowDownload: parsed.value.allowDownload,
+    });
+    return ok({ id, shareToken });
+  }
+
+  const groups: { kind: "image" | "video"; ids: string[] }[] = [];
+  if (imageIds.length > 0) groups.push({ kind: "image", ids: imageIds });
+  if (videoIds.length > 0) groups.push({ kind: "video", ids: videoIds });
+  const allIds = groups.flatMap((g) => g.ids);
+  const claimable = groups
+    .map((g) => `(SELECT count(*) FROM media WHERE owner_id = ? AND surprise_id IS NULL AND kind = ? AND id IN (${placeholders(g.ids.length)})) = ?`)
+    .join(" AND ");
+  const claimableArgs = groups.flatMap((g) => [ownerId, g.kind, ...g.ids, g.ids.length]);
+
+  const results = await db.$client.batch(
+    [
+      // 1. The surprise, only if every file it uses is this owner's, unclaimed and of the right kind.
+      {
+        sql: `INSERT INTO surprises
+                (id, owner_id, title, text_body, content, media_kind, share_token,
+                 max_scans, max_viewers, max_scans_per_device, allow_download)
+              SELECT ?, ?, ?, NULL, ?, 'none', ?, ?, ?, ?, ?
+              WHERE ${claimable}`,
+        args: [
+          id,
+          ownerId,
+          parsed.value.title,
+          JSON.stringify(parsed.value.deck),
+          shareToken,
+          parsed.value.maxScans,
+          parsed.value.maxViewers,
+          parsed.value.maxScansPerDevice,
+          parsed.value.allowDownload ? 1 : 0,
+          ...claimableArgs,
+        ],
+      },
+      // 2. Claim the files for it - only if step 1 really inserted the surprise.
+      {
+        sql: `UPDATE media SET surprise_id = ?
+              WHERE owner_id = ? AND surprise_id IS NULL AND id IN (${placeholders(allIds.length)})
+                AND EXISTS (SELECT 1 FROM surprises WHERE id = ?)`,
+        args: [id, ownerId, ...allIds, id],
+      },
+    ],
+    "write",
+  );
+
+  if (results[0].rowsAffected !== 1 || results[1].rowsAffected !== allIds.length) return fail(MSG_MEDIA_MISSING);
   return ok({ id, shareToken });
 }

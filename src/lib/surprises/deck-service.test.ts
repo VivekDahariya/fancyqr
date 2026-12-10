@@ -11,7 +11,7 @@ import type { Deck } from "../deck/types.ts";
 import { emptyDeck } from "../deck/validate.ts";
 import { loadDeckForView } from "./content.ts";
 import { deckSurpriseInputFromForm } from "./deck-form.ts";
-import { MSG_EMPTY_DECK, MSG_MEDIA_NOT_YET, createDeckSurprise, parseNewDeckSurprise } from "./deck-service.ts";
+import { MSG_EMPTY_DECK, MSG_MEDIA_MISSING, createDeckSurprise, parseNewDeckSurprise } from "./deck-service.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "./validation.ts";
 
 let db: Db;
@@ -138,16 +138,18 @@ test("deck-service: a deck with nothing on any slide is refused", async () => {
   assert.equal((await createDeckSurprise(db, owner, input({}, buildTemplate("blank")))).ok, false);
 });
 
-test("deck-service: a deck that points at an uploaded file is refused until uploads exist", async () => {
+test("deck-service: a deck that points at files that do not exist is refused and writes nothing", async () => {
   const before = await rowCount();
   const deck = deckOf();
   deck.slides[0].elements.push({ id: "pic", type: "image", mediaId: "11111111-1111-4111-8111-111111111111", x: 0, y: 0, w: 0.2, h: 0.2, rotation: 0 });
   const r = await createDeckSurprise(db, owner, input({}, deck));
   assert.equal(r.ok, false);
-  assert.equal(!r.ok && r.error, MSG_MEDIA_NOT_YET);
+  assert.equal(!r.ok && r.error, MSG_MEDIA_MISSING);
   deck.slides[0].elements[deck.slides[0].elements.length - 1] = { id: "vid", type: "video", mediaId: "22222222-2222-4222-8222-222222222222", x: 0, y: 0, w: 0.2, h: 0.2, rotation: 0 };
   assert.equal((await createDeckSurprise(db, owner, input({}, deck))).ok, false);
   assert.equal(await rowCount(), before);
+  // Parsing alone accepts a deck that references files; whether they exist is decided when it is saved.
+  assert.equal(parseNewDeckSurprise(input({}, deck)).ok, true);
 });
 
 test("deck-service: an oversized document is refused before it is parsed", async () => {
