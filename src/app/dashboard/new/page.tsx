@@ -19,6 +19,9 @@ export default function NewSurprisePage() {
       <p>
         <Link href="/dashboard">Back to dashboard</Link>
       </p>
+      <p>
+        <Link href="/dashboard/new/deck">Try the new slide editor (unfinished: text editing is coming)</Link>
+      </p>
       {/* The cookie read happens inside this boundary so the shell can still prerender. */}
       <Suspense fallback={<p>Loading...</p>}>
         <NewSurpriseContent />

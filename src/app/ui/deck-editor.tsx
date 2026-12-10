@@ -1,0 +1,239 @@
+"use client";
+
+import { startTransition, useActionState, useState, type CSSProperties, type FormEvent } from "react";
+import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
+import { LIMITS, RATIOS, type Ratio } from "../../lib/deck/config.ts";
+import { aspectOf } from "../../lib/deck/stage.ts";
+import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
+import type { Deck } from "../../lib/deck/types.ts";
+import { addSlideEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
+import styles from "./deck-editor.module.css";
+import { SlideCanvas } from "./slide-view.tsx";
+
+export type DeckEditorLimits = { titleMax: number; maxScans: number; maxViewers: number };
+
+const RATIO_LABELS: Record<Ratio, string> = { "1:1": "Square", "9:16": "Portrait", "16:9": "Wide" };
+
+type Pending = "remove" | "reset" | null;
+
+export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
+  const [state, formAction, submitting] = useActionState<DeckFormState, FormData>(createDeckSurpriseAction, undefined);
+
+  const [deck, setDeck] = useState<Deck | null>(null);
+  const [current, setCurrent] = useState(0);
+  // The deck as it was in each slide shape already visited, so switching back is exact (see variants.ts).
+  const [variants, setVariants] = useState<Variants>({});
+  const [pending, setPending] = useState<Pending>(null);
+
+  // Plain controlled fields: they keep what was typed when the server sends an error back.
+  const [title, setTitle] = useState("");
+  const [maxScans, setMaxScans] = useState("10");
+  const [maxScansPerDevice, setMaxScansPerDevice] = useState("3");
+  const [maxViewers, setMaxViewers] = useState("3");
+  const [allowDownload, setAllowDownload] = useState(false);
+
+  // One preview deck per available template, built once so their ids stay put.
+  const [previews] = useState(() => {
+    const out: Partial<Record<TemplateId, Deck>> = {};
+    for (const t of TEMPLATES) {
+      const d = t.available ? buildTemplate(t.id) : null;
+      if (d) out[t.id] = d;
+    }
+    return out;
+  });
+
+  // The form is submitted by hand on purpose. React resets a form once a form action finishes, which
+  // would clear the checkbox (and anything else not re-rendered) when the server answers with an
+  // error. Submitting through this handler never resets the form, so nothing typed is lost.
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => formAction(data));
+  }
+
+  function pick(id: TemplateId) {
+    const d = buildTemplate(id);
+    if (!d) return;
+    setDeck(d);
+    setVariants({});
+    setCurrent(0);
+    setPending(null);
+  }
+
+  if (deck === null) {
+    return (
+      <div className={styles.editor}>
+        <section aria-labelledby="template-heading">
+          <h2 id="template-heading">Choose a starting point</h2>
+          <p className={styles.hint}>You can change everything afterwards.</p>
+          <ul className={styles.templates}>
+            {TEMPLATES.map((t) => {
+              const preview = previews[t.id];
+              return (
+                <li key={t.id} className={styles.card}>
+                  <div className={styles.thumb} aria-hidden="true" style={{ "--ar": 1 } as CSSProperties}>
+                    {preview ? <SlideCanvas deck={preview} slide={preview.slides[0]} /> : <span className={styles.soon}>Photo</span>}
+                  </div>
+                  <strong>{t.name}</strong>
+                  <span className={styles.hint}>{t.description}</span>
+                  <button type="button" disabled={!t.available} onClick={() => pick(t.id)} aria-label={t.available ? `Use ${t.name}` : `${t.name} (available once photo upload is added)`}>
+                    {t.available ? "Use this" : "Coming with photo upload"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+    );
+  }
+
+  const slide = deck.slides[current];
+  const count = deck.slides.length;
+
+  function onRatio(r: Ratio) {
+    if (!deck) return;
+    const next = switchRatio(deck, variants, r);
+    setDeck(next.deck);
+    setVariants(next.variants);
+  }
+
+  function onAdd() {
+    if (!deck) return;
+    const r = addSlideEverywhere(deck, variants);
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    setCurrent(r.index);
+    setPending(null);
+  }
+
+  function onRemove() {
+    if (!deck) return;
+    const r = removeSlideEverywhere(deck, variants, current);
+    setPending(null);
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    setCurrent(r.index);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className={styles.editor}>
+      <input type="hidden" name="deck" value={JSON.stringify(deck)} />
+
+      <div className={styles.field}>
+        <label htmlFor="title">Name (only you see this, on your dashboard)</label>
+        <input id="title" name="title" type="text" required maxLength={limits.titleMax} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </div>
+
+      <div className={styles.field}>
+        <span id="shape-label">Slide shape</span>
+        <div className={styles.segment} role="group" aria-labelledby="shape-label">
+          {RATIOS.map((r) => (
+            <button key={r} type="button" aria-pressed={deck.ratio === r} onClick={() => onRatio(r)}>
+              {r} {RATIO_LABELS[r]}
+            </button>
+          ))}
+        </div>
+        <span className={styles.hint}>Every slide has the same shape. A shorter shape shrinks what is on the slides to fit; switch straight back and everything returns exactly.</span>
+      </div>
+
+      <div className={styles.stageWrap}>
+        <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
+          <SlideCanvas key={current} deck={deck} slide={slide} />
+        </div>
+      </div>
+
+      <div className={styles.field}>
+        <span id="slides-label">Slides</span>
+        <div className={styles.strip} role="group" aria-labelledby="slides-label">
+          {deck.slides.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-current={i === current ? "true" : undefined}
+              onClick={() => {
+                setCurrent(i);
+                setPending(null);
+              }}
+            >
+              Slide {i + 1}
+            </button>
+          ))}
+          <button type="button" onClick={onAdd} disabled={count >= LIMITS.slides}>
+            Add slide
+          </button>
+        </div>
+        <span role="status" className={styles.hint}>
+          {count} of {LIMITS.slides} slides
+        </span>
+        <div className={styles.row}>
+          {pending === "remove" ? (
+            <span role="group" aria-label="Confirm removing the slide">
+              Remove slide {current + 1}?{" "}
+              <button type="button" onClick={onRemove}>
+                Yes, remove it
+              </button>{" "}
+              <button type="button" onClick={() => setPending(null)}>
+                Keep it
+              </button>
+            </span>
+          ) : (
+            <button type="button" disabled={count <= 1} onClick={() => setPending("remove")}>
+              Remove slide {current + 1}
+            </button>
+          )}
+          {pending === "reset" ? (
+            <span role="group" aria-label="Confirm starting over">
+              Start over and lose your slides?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setDeck(null);
+                  setVariants({});
+                  setPending(null);
+                }}
+              >
+                Yes, start over
+              </button>{" "}
+              <button type="button" onClick={() => setPending(null)}>
+                Keep working
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setPending("reset")}>
+              Start over
+            </button>
+          )}
+        </div>
+      </div>
+
+      <fieldset className={styles.limits}>
+        <legend>Who can open it</legend>
+        <div className={styles.field}>
+          <label htmlFor="maxScans">Total views allowed</label>
+          <input id="maxScans" name="maxScans" type="number" required min={1} max={limits.maxScans} step={1} value={maxScans} onChange={(e) => setMaxScans(e.target.value)} />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="maxScansPerDevice">Views allowed per device</label>
+          <input id="maxScansPerDevice" name="maxScansPerDevice" type="number" required min={1} max={limits.maxScans} step={1} value={maxScansPerDevice} onChange={(e) => setMaxScansPerDevice(e.target.value)} />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="maxViewers">Different devices allowed</label>
+          <input id="maxViewers" name="maxViewers" type="number" required min={1} max={limits.maxViewers} step={1} value={maxViewers} onChange={(e) => setMaxViewers(e.target.value)} />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="allowDownload">
+            <input id="allowDownload" name="allowDownload" type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let viewers save it to their device
+          </label>
+        </div>
+      </fieldset>
+
+      {state?.error ? <p role="alert">{state.error}</p> : null}
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Creating..." : "Create surprise"}
+      </button>
+    </form>
+  );
+}

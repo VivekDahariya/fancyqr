@@ -1,0 +1,106 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hint {
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+/* ---- starting points ---- */
+
+.templates {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 10px;
+}
+
+.thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ar);
+  container-type: size;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  background: rgba(128, 128, 128, 0.15);
+  pointer-events: none;
+}
+
+.soon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
+}
+
+/* ---- the editor ---- */
+
+.segment,
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment button[aria-pressed="true"],
+.strip button[aria-current="true"] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.stageWrap {
+  display: flex;
+  justify-content: center;
+}
+
+/* The stage keeps the chosen shape and always fits the screen: as wide as the space allows, but not
+   taller than the viewport minus room for the controls, and never narrower than 14rem. */
+.stage {
+  position: relative;
+  width: min(100%, max(14rem, calc((100dvh - 14rem) * var(--ar))));
+  aspect-ratio: var(--ar);
+  container-type: size;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  user-select: none;
+  -webkit-user-select: none;
+}
