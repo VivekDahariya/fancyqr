@@ -2,6 +2,7 @@ import type { Db } from "../../db/client.ts";
 import { surprises } from "../../db/schema.ts";
 import { newId, newShareToken } from "../auth/tokens.ts";
 import { countElements } from "../deck/edit.ts";
+import { MSG_EMPTY_DECK } from "../deck/elements.ts";
 import type { Deck } from "../deck/types.ts";
 import { mediaRefs, parseDeckJson } from "../deck/validate.ts";
 import { fail, ok, type Result } from "../pixelqr/result.ts";
@@ -10,7 +11,7 @@ import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "./validation.ts";
 // Creating a surprise from the slide editor. Everything arrives from the browser, so every field is
 // checked here and the stored deck is the validator's clean copy, never the submitted text.
 
-export const MSG_EMPTY_DECK = "Add something to your surprise before saving it.";
+export { MSG_EMPTY_DECK };
 export const MSG_MEDIA_NOT_YET = "Pictures and videos cannot be added yet.";
 
 export type NewDeckSurprise = {

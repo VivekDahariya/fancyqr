@@ -20,6 +20,23 @@ export function switchRatio(deck: Deck, variants: Variants, to: Ratio): { deck: 
   return { deck: next, variants: { ...variants, [deck.ratio]: deck } };
 }
 
+/**
+ * Applies one edit to the deck and to every remembered version. Use it for edits that mean the same in
+ * every shape (typing text, deleting an element, changing layer order, adding an element mapped to each
+ * shape). Null if the edit is not allowed on the deck; a remembered version where it is not allowed is
+ * forgotten. Edits that change an element's position or size must instead forget everything (use {}).
+ */
+export function editEverywhere(deck: Deck, variants: Variants, edit: (d: Deck) => Deck | null): { deck: Deck; variants: Variants } | null {
+  const next = edit(deck);
+  if (!next) return null;
+  const out: Variants = {};
+  for (const [ratio, v] of Object.entries(variants) as [Ratio, Deck][]) {
+    const e = edit(v);
+    if (e) out[ratio] = e;
+  }
+  return { deck: next, variants: out };
+}
+
 /** Adds a blank slide to the deck and to every remembered version. Null once the maximum is reached. */
 export function addSlideEverywhere(deck: Deck, variants: Variants): { deck: Deck; variants: Variants; index: number } | null {
   const added = addSlide(deck);

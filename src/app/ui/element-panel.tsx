@@ -1,0 +1,93 @@
+import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLength } from "../../lib/deck/elements.ts";
+import type { Deck, DeckElement } from "../../lib/deck/types.ts";
+import styles from "./deck-editor.module.css";
+
+type Props = {
+  deck: Deck;
+  slideIndex: number;
+  selected: DeckElement | null;
+  onSelect: (id: string | null) => void;
+  onAddText: () => void;
+  onText: (value: string) => void;
+  onLayer: (move: LayerMove) => void;
+  onDelete: () => void;
+};
+
+const MOVES: { move: LayerMove; label: string }[] = [
+  { move: "front", label: "To front" },
+  { move: "forward", label: "Forward" },
+  { move: "backward", label: "Backward" },
+  { move: "back", label: "To back" },
+];
+
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onDelete }: Props) {
+  const elements = deck.slides[slideIndex].elements;
+  const addBlocked = canAddText(deck, slideIndex);
+  const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
+  const budget = selected && selected.type === "text" ? textBudget(deck, selected.id) : 0;
+
+  return (
+    <section className={styles.panel} aria-labelledby="elements-heading">
+      <h2 id="elements-heading">On this slide</h2>
+      <div className={styles.row}>
+        <button type="button" onClick={onAddText} disabled={addBlocked !== null}>
+          Add text
+        </button>
+        {addBlocked ? <span className={styles.hint}>{addBlocked}</span> : null}
+      </div>
+
+      {elements.length === 0 ? (
+        <p className={styles.hint}>Nothing on this slide yet.</p>
+      ) : (
+        <>
+          <span id="elements-order" className={styles.hint}>
+            Back to front: the last one is on top.
+          </span>
+          <ol className={styles.elementList} aria-describedby="elements-order">
+            {elements.map((el) => (
+              <li key={el.id}>
+                <button type="button" aria-current={selected?.id === el.id ? "true" : undefined} onClick={() => onSelect(el.id)}>
+                  {elementLabel(el)}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {selected ? (
+        <div className={styles.inspector} role="group" aria-label={`Selected: ${elementLabel(selected)}`}>
+          {selected.type === "text" ? (
+            <div className={styles.field}>
+              <label htmlFor="element-text">Text</label>
+              <textarea id="element-text" rows={4} value={selected.text} onChange={(e) => onText(clampText(e.target.value, budget))} />
+              <span className={styles.hint} data-testid="text-counter">
+                {textLength(selected.text)} / {budget}
+              </span>
+            </div>
+          ) : null}
+          <div className={styles.segment} role="group" aria-label="Layer">
+            {MOVES.map(({ move, label }) => {
+              const atEnd = move === "front" || move === "forward" ? position === elements.length - 1 : position === 0;
+              return (
+                <button key={move} type="button" disabled={atEnd} onClick={() => onLayer(move)}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className={styles.row}>
+            <button type="button" onClick={onDelete}>
+              Delete element
+            </button>
+            <button type="button" onClick={() => onSelect(null)}>
+              Deselect
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className={styles.hint}>Click an element on the slide, or pick one from the list.</p>
+      )}
+    </section>
+  );
+}

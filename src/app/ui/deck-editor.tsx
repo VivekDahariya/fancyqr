@@ -1,14 +1,18 @@
 "use client";
 
-import { startTransition, useActionState, useState, type CSSProperties, type FormEvent } from "react";
+import { startTransition, useActionState, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio } from "../../lib/deck/config.ts";
+import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
+import { elementToRatio } from "../../lib/deck/ratio.ts";
 import { aspectOf } from "../../lib/deck/stage.ts";
 import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
 import type { Deck } from "../../lib/deck/types.ts";
-import { addSlideEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
+import { addSlideEverywhere, editEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
 import styles from "./deck-editor.module.css";
+import { ElementPanel } from "./element-panel.tsx";
 import { SlideCanvas } from "./slide-view.tsx";
+import { StageOverlay } from "./stage-overlay.tsx";
 
 export type DeckEditorLimits = { titleMax: number; maxScans: number; maxViewers: number };
 
@@ -23,6 +27,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [current, setCurrent] = useState(0);
   // The deck as it was in each slide shape already visited, so switching back is exact (see variants.ts).
   const [variants, setVariants] = useState<Variants>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
 
   // Plain controlled fields: they keep what was typed when the server sends an error back.
@@ -31,6 +36,9 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [maxScansPerDevice, setMaxScansPerDevice] = useState("3");
   const [maxViewers, setMaxViewers] = useState("3");
   const [allowDownload, setAllowDownload] = useState(false);
+
+  // Why the deck cannot be saved yet (an empty text box, nothing on any slide, ...). Null when it can.
+  const problem = useMemo(() => (deck ? deckProblem(deck) : null), [deck]);
 
   // One preview deck per available template, built once so their ids stay put.
   const [previews] = useState(() => {
@@ -47,6 +55,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   // error. Submitting through this handler never resets the form, so nothing typed is lost.
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (problem !== null) return;
     const data = new FormData(e.currentTarget);
     startTransition(() => formAction(data));
   }
@@ -57,6 +66,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setDeck(d);
     setVariants({});
     setCurrent(0);
+    setSelectedId(null);
     setPending(null);
   }
 
@@ -90,6 +100,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
 
   const slide = deck.slides[current];
   const count = deck.slides.length;
+  const selected = slide.elements.find((e) => e.id === selectedId) ?? null;
 
   function onRatio(r: Ratio) {
     if (!deck) return;
@@ -105,6 +116,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setDeck(r.deck);
     setVariants(r.variants);
     setCurrent(r.index);
+    setSelectedId(null);
     setPending(null);
   }
 
@@ -116,6 +128,38 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setDeck(r.deck);
     setVariants(r.variants);
     setCurrent(r.index);
+    setSelectedId(null);
+  }
+
+  // Edits that mean the same in every slide shape are applied to the deck and to every remembered
+  // shape, so switching shape back and forth keeps them (see variants.ts).
+  function apply(edit: (d: Deck) => Deck | null): boolean {
+    if (!deck) return false;
+    const r = editEverywhere(deck, variants, edit);
+    if (!r) return false;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    return true;
+  }
+
+  function onAddText() {
+    if (!deck) return;
+    const el = newTextElement(deck.ratio);
+    const from = deck.ratio;
+    if (apply((d) => addElement(d, current, d.ratio === from ? el : elementToRatio(el, from, d.ratio)))) setSelectedId(el.id);
+  }
+
+  function onText(value: string) {
+    if (selected) apply((d) => setText(d, current, selected.id, value));
+  }
+
+  function onLayer(move: LayerMove) {
+    if (selected) apply((d) => moveLayer(d, current, selected.id, move));
+  }
+
+  function onDelete() {
+    if (!selected) return;
+    if (apply((d) => removeElement(d, current, selected.id))) setSelectedId(null);
   }
 
   return (
@@ -142,6 +186,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       <div className={styles.stageWrap}>
         <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
           <SlideCanvas key={current} deck={deck} slide={slide} />
+          <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
         </div>
       </div>
 
@@ -155,6 +200,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
               aria-current={i === current ? "true" : undefined}
               onClick={() => {
                 setCurrent(i);
+                setSelectedId(null);
                 setPending(null);
               }}
             >
@@ -192,6 +238,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
                 onClick={() => {
                   setDeck(null);
                   setVariants({});
+                  setSelectedId(null);
                   setPending(null);
                 }}
               >
@@ -208,6 +255,8 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
           )}
         </div>
       </div>
+
+      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onDelete={onDelete} />
 
       <fieldset className={styles.limits}>
         <legend>Who can open it</legend>
@@ -230,8 +279,13 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         </div>
       </fieldset>
 
+      {problem ? (
+        <p className={styles.problem} data-testid="deck-problem">
+          {problem}
+        </p>
+      ) : null}
       {state?.error ? <p role="alert">{state.error}</p> : null}
-      <button type="submit" disabled={submitting}>
+      <button type="submit" disabled={submitting || problem !== null}>
         {submitting ? "Creating..." : "Create surprise"}
       </button>
     </form>

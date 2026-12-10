@@ -8,14 +8,19 @@ import styles from "./slide-view.module.css";
 // Everything here is built from the validated deck as React elements: text is only ever text, and
 // colors, fonts and numbers have already been restricted by the validator.
 
-function ElementView({ el, deck }: { el: DeckElement; deck: Deck }) {
-  const box: CSSProperties = {
+/** Where an element sits on the stage. The editor's selection layer uses the same box, so they always line up. */
+export function boxStyle(el: DeckElement): CSSProperties {
+  return {
     left: `${el.x * 100}%`,
     top: `${el.y * 100}%`,
     width: `${el.w * 100}%`,
     height: `${el.h * 100}%`,
     transform: el.rotation === 0 ? undefined : `rotate(${el.rotation}deg)`,
   };
+}
+
+function ElementView({ el, deck }: { el: DeckElement; deck: Deck }) {
+  const box = boxStyle(el);
 
   switch (el.type) {
     case "text":

@@ -104,3 +104,71 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ---- picking and editing elements ---- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+
+.hit {
+  position: absolute;
+  cursor: pointer;
+  transform-origin: center;
+}
+
+.hit:hover {
+  outline: 1px dashed rgba(37, 99, 235, 0.7);
+}
+
+.hitSelected,
+.hitSelected:hover {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  background: rgba(37, 99, 235, 0.07);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.elementList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+}
+
+.elementList button {
+  width: 100%;
+  text-align: left;
+}
+
+.elementList button[aria-current="true"] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+}
+
+.inspector textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.problem {
+  color: #b91c1c;
+}

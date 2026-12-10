@@ -42,19 +42,28 @@ function mapElement(el: DeckElement, s: number, heightFactor: number): DeckEleme
   }
 }
 
+function scaling(from: Ratio, to: Ratio): { s: number; heightFactor: number } {
+  const oldHeight = 1 / aspectOf(from);
+  const newHeight = 1 / aspectOf(to);
+  return { s: Math.min(1, newHeight / oldHeight), heightFactor: oldHeight / newHeight };
+}
+
+/** One element as it would be after the stage changed from one shape to another. The input is not changed. */
+export function elementToRatio(el: DeckElement, from: Ratio, to: Ratio): DeckElement {
+  if (from === to) return el;
+  const { s, heightFactor } = scaling(from, to);
+  return mapElement(el, s, heightFactor);
+}
+
 /** Returns a new deck in the new shape; the input is never changed. The same shape returns the same deck. */
 export function changeRatio(deck: Deck, to: Ratio): Deck {
   if (deck.ratio === to) return deck;
-  const oldHeight = 1 / aspectOf(deck.ratio);
-  const newHeight = 1 / aspectOf(to);
-  const s = Math.min(1, newHeight / oldHeight);
-  const heightFactor = oldHeight / newHeight;
   return {
     v: deck.v,
     ratio: to,
     slides: deck.slides.map((slide) => ({
       background: { ...slide.background },
-      elements: slide.elements.map((el) => mapElement(el, s, heightFactor)),
+      elements: slide.elements.map((el) => elementToRatio(el, deck.ratio, to)),
     })),
   };
 }
