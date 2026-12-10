@@ -304,3 +304,50 @@
   outline: 3px solid #2563eb;
   outline-offset: 1px;
 }
+
+/* ---- freehand drawing ---- */
+
+/* A group of controls that is switched off as a whole while drawing, laid out like the editor itself. */
+.lockable {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.drawLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  container-type: size;
+  cursor: crosshair;
+  /* a finger that draws must not scroll or zoom the page */
+  touch-action: none;
+  outline: 2px dashed #2563eb;
+  outline-offset: 3px;
+}
+
+.drawLayer[data-blocked="true"] {
+  cursor: not-allowed;
+}
+
+.drawSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* On a touch screen every button is a comfortable thumb target (the color swatches and emoji have their own sizes). */
+@media (pointer: coarse) {
+  .editor button:not(.swatch):not(.emojiButton) {
+    min-height: 2.5rem;
+    padding-inline: 0.9rem;
+  }
+}

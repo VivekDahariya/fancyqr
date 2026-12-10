@@ -1,10 +1,12 @@
 import { SHAPE_KINDS, type ShapeKind } from "../../lib/deck/config.ts";
 import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLength } from "../../lib/deck/elements.ts";
 import type { TransformMove } from "../../lib/deck/geometry.ts";
+import { canStartDrawing, drawColor } from "../../lib/deck/drawing.ts";
 import { SHAPE_LABELS, canAddElement, type ShapeStyle } from "../../lib/deck/objects.ts";
 import type { TextStyle } from "../../lib/deck/style.ts";
 import type { Deck, DeckElement } from "../../lib/deck/types.ts";
 import styles from "./deck-editor.module.css";
+import { ColorPicker } from "./color-picker.tsx";
 import { EmojiPanel } from "./emoji-panel.tsx";
 import { ShapeStylePanel } from "./shape-style-panel.tsx";
 import { TextStylePanel } from "./text-style-panel.tsx";
@@ -21,6 +23,8 @@ type Props = {
   onStyle: (patch: Partial<TextStyle>) => void;
   onAddShape: (kind: ShapeKind) => void;
   onAddEmoji: () => void;
+  onStartDraw: () => void;
+  onDrawColor: (hex: string) => void;
   onShapeStyle: (patch: Partial<ShapeStyle>) => void;
   onEmoji: (emoji: string) => void;
   onDelete: () => void;
@@ -44,10 +48,11 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onShapeStyle, onEmoji, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onStartDraw, onDrawColor, onShapeStyle, onEmoji, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
   const slideFull = canAddElement(deck, slideIndex) !== null;
+  const drawBlocked = canStartDrawing(deck, slideIndex);
   const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
   const budget = selected && selected.type === "text" ? textBudget(deck, selected.id) : 0;
 
@@ -61,7 +66,11 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
         <button type="button" onClick={onAddEmoji} disabled={slideFull}>
           Add emoji
         </button>
+        <button type="button" onClick={onStartDraw} disabled={drawBlocked !== null}>
+          Draw
+        </button>
         {addBlocked ? <span className={styles.hint}>{addBlocked}</span> : null}
+        {drawBlocked && !slideFull ? <span className={styles.hint}>{drawBlocked}</span> : null}
       </div>
       <div className={styles.segment} role="group" aria-label="Add a shape">
         {SHAPE_KINDS.map((k) => (
@@ -104,6 +113,12 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
           {selected.type === "text" ? <TextStylePanel el={selected} onStyle={onStyle} /> : null}
           {selected.type === "shape" ? <ShapeStylePanel el={selected} onStyle={onShapeStyle} /> : null}
           {selected.type === "emoji" ? <EmojiPanel key={selected.id} el={selected} onEmoji={onEmoji} /> : null}
+          {selected.type === "draw" ? (
+            <>
+              <ColorPicker label="Drawing color" value={drawColor(selected) ?? ""} onChange={onDrawColor} />
+              {drawColor(selected) === null ? <span className={styles.hint}>This drawing uses more than one color. Choosing a color recolors all of it.</span> : null}
+            </>
+          ) : null}
           <div className={styles.segment} role="group" aria-label="Layer">
             {MOVES.map(({ move, label }) => {
               const atEnd = move === "front" || move === "forward" ? position === elements.length - 1 : position === 0;

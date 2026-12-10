@@ -4,6 +4,7 @@ import { startTransition, useActionState, useMemo, useState, type CSSProperties,
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
+import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
 import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
@@ -14,6 +15,8 @@ import type { Background, Deck, DeckElement } from "../../lib/deck/types.ts";
 import { addSlideEverywhere, editEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
 import styles from "./deck-editor.module.css";
 import { BackgroundPanel } from "./background-panel.tsx";
+import { DrawLayer } from "./draw-layer.tsx";
+import { DrawPanel } from "./draw-panel.tsx";
 import { ElementPanel } from "./element-panel.tsx";
 import { SlideCanvas } from "./slide-view.tsx";
 import { StageOverlay } from "./stage-overlay.tsx";
@@ -33,6 +36,10 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [variants, setVariants] = useState<Variants>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  // While drawing: the strokes drawn so far (not yet part of the deck). The pen settings stay between drawings.
+  const [drawing, setDrawing] = useState<PenStroke[] | null>(null);
+  const [penColor, setPenColor] = useState(DEFAULT_PEN_COLOR);
+  const [penPercent, setPenPercent] = useState(DEFAULT_PEN_PERCENT);
 
   // Plain controlled fields: they keep what was typed when the server sends an error back.
   const [title, setTitle] = useState("");
@@ -59,7 +66,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   // error. Submitting through this handler never resets the form, so nothing typed is lost.
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (problem !== null) return;
+    if (problem !== null || drawing !== null) return;
     const data = new FormData(e.currentTarget);
     startTransition(() => formAction(data));
   }
@@ -217,6 +224,34 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     apply((d) => setShapeStyle(d, current, selected.id, patch));
   }
 
+  function onStartDraw() {
+    if (!deck || canStartDrawing(deck, current) !== null) return;
+    setSelectedId(null);
+    setPending(null);
+    setDrawing([]);
+  }
+
+  // A finished path is simplified and kept for this drawing; it becomes part of the deck at "Done".
+  function onPenPath(raw: number[]) {
+    if (!deck || drawing === null) return;
+    const stroke = finishStroke(deck, drawing, penColor, penPercent, raw, deck.ratio);
+    if (stroke) setDrawing([...drawing, stroke]);
+  }
+
+  function onDrawDone() {
+    if (!deck || drawing === null) return;
+    if (drawing.length > 0) {
+      const el = buildDrawing(drawing, deck.ratio);
+      if (!el) return;
+      addNew(el);
+    }
+    setDrawing(null);
+  }
+
+  function onDrawColor(hex: string) {
+    if (selected) apply((d) => setDrawColor(d, current, selected.id, hex));
+  }
+
   function onEmoji(emoji: string) {
     if (selected) apply((d) => setEmoji(d, current, selected.id, emoji));
   }
@@ -243,6 +278,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         <input id="title" name="title" type="text" required maxLength={limits.titleMax} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
 
+      <fieldset className={styles.lockable} disabled={drawing !== null}>
       <div className={styles.field}>
         <span id="shape-label">Slide shape</span>
         <div className={styles.segment} role="group" aria-labelledby="shape-label">
@@ -254,16 +290,22 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         </div>
         <span className={styles.hint}>Every slide has the same shape. A shorter shape shrinks what is on the slides to fit; switch straight back and everything returns exactly.</span>
       </div>
+      </fieldset>
 
       <div className={styles.stageWrap}>
         <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
           <div className={styles.clip}>
             <SlideCanvas key={current} deck={deck} slide={slide} />
           </div>
-          <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
+          {drawing === null ? (
+            <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
+          ) : (
+            <DrawLayer strokes={drawing} color={penColor} widthPercent={penPercent} ratio={deck.ratio} blocked={canAddStroke(deck, drawing)} onPath={onPenPath} />
+          )}
         </div>
       </div>
 
+      <fieldset className={styles.lockable} disabled={drawing !== null}>
       <div className={styles.field}>
         <span id="slides-label">Slides</span>
         <div className={styles.strip} role="group" aria-labelledby="slides-label">
@@ -312,6 +354,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
                 onClick={() => {
                   setDeck(null);
                   setVariants({});
+                  setDrawing(null);
                   setSelectedId(null);
                   setPending(null);
                 }}
@@ -329,9 +372,26 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
           )}
         </div>
       </div>
+      </fieldset>
 
-      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
+      {drawing === null ? (
+        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
+      ) : (
+        <DrawPanel
+          color={penColor}
+          percent={penPercent}
+          strokeCount={drawing.length}
+          blocked={canAddStroke(deck, drawing)}
+          onColor={setPenColor}
+          onPercent={(p) => setPenPercent(clampPen(p))}
+          onUndo={() => setDrawing(drawing.slice(0, -1))}
+          onClear={() => setDrawing([])}
+          onDone={onDrawDone}
+          onCancel={() => setDrawing(null)}
+        />
+      )}
 
+      <fieldset className={styles.lockable} disabled={drawing !== null}>
       <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} />
 
       <fieldset className={styles.limits}>
@@ -364,6 +424,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       <button type="submit" disabled={submitting || problem !== null}>
         {submitting ? "Creating..." : "Create surprise"}
       </button>
+      </fieldset>
     </form>
   );
 }
