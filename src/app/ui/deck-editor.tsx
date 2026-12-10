@@ -4,6 +4,7 @@ import { startTransition, useActionState, useMemo, useState, type CSSProperties,
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
+import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
 import { elementToRatio } from "../../lib/deck/ratio.ts";
 import { aspectOf } from "../../lib/deck/stage.ts";
 import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
@@ -157,6 +158,21 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     if (selected) apply((d) => moveLayer(d, current, selected.id, move));
   }
 
+  // Moving, resizing and turning change where things are, which means something different in every slide
+  // shape, so the remembered shapes are forgotten: switching shape afterwards works from this layout.
+  function onGeometry(id: string, box: Box) {
+    if (!deck) return;
+    const next = setBox(deck, current, id, box);
+    if (!next) return;
+    setDeck(next);
+    setVariants({});
+  }
+
+  function onTransform(move: TransformMove) {
+    if (!deck || !selected) return;
+    onGeometry(selected.id, transformBox(selected, move, { width: 1000, height: 1000 / aspectOf(deck.ratio) }));
+  }
+
   function onDelete() {
     if (!selected) return;
     if (apply((d) => removeElement(d, current, selected.id))) setSelectedId(null);
@@ -185,8 +201,10 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
 
       <div className={styles.stageWrap}>
         <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
-          <SlideCanvas key={current} deck={deck} slide={slide} />
-          <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
+          <div className={styles.clip}>
+            <SlideCanvas key={current} deck={deck} slide={slide} />
+          </div>
+          <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
         </div>
       </div>
 
@@ -256,7 +274,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         </div>
       </div>
 
-      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onDelete={onDelete} />
+      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onDelete={onDelete} />
 
       <fieldset className={styles.limits}>
         <legend>Who can open it</legend>

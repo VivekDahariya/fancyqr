@@ -1,4 +1,5 @@
 import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLength } from "../../lib/deck/elements.ts";
+import type { TransformMove } from "../../lib/deck/geometry.ts";
 import type { Deck, DeckElement } from "../../lib/deck/types.ts";
 import styles from "./deck-editor.module.css";
 
@@ -10,8 +11,20 @@ type Props = {
   onAddText: () => void;
   onText: (value: string) => void;
   onLayer: (move: LayerMove) => void;
+  onTransform: (move: TransformMove) => void;
   onDelete: () => void;
 };
+
+const TRANSFORMS: { move: TransformMove; label: string }[] = [
+  { move: "left", label: "Move left" },
+  { move: "right", label: "Move right" },
+  { move: "up", label: "Move up" },
+  { move: "down", label: "Move down" },
+  { move: "rotate-left", label: "Rotate left" },
+  { move: "rotate-right", label: "Rotate right" },
+  { move: "smaller", label: "Smaller" },
+  { move: "larger", label: "Larger" },
+];
 
 const MOVES: { move: LayerMove; label: string }[] = [
   { move: "front", label: "To front" },
@@ -20,7 +33,7 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
   const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
@@ -76,6 +89,14 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
               );
             })}
           </div>
+          <div className={styles.segment} role="group" aria-label="Position and size">
+            {TRANSFORMS.map(({ move, label }) => (
+              <button key={move} type="button" onClick={() => onTransform(move)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className={styles.hint}>You can also drag the element on the slide, drag its square handles to resize and its round handle to turn it.</span>
           <div className={styles.row}>
             <button type="button" onClick={onDelete}>
               Delete element

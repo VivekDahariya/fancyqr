@@ -89,6 +89,8 @@
 .stageWrap {
   display: flex;
   justify-content: center;
+  /* Room for the handles of an element that sits at the edge (see .overlay). */
+  padding: 1.5rem 1.5rem 0.5rem;
 }
 
 /* The stage keeps the chosen shape and always fits the screen: as wide as the space allows, but not
@@ -97,12 +99,20 @@
   position: relative;
   width: min(100%, max(14rem, calc((100dvh - 14rem) * var(--ar))));
   aspect-ratio: var(--ar);
-  container-type: size;
-  overflow: hidden;
   border-radius: 12px;
   box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* The slide itself is clipped to the stage; the editing layer on top of it is not, so the handles of an
+   element at the edge stay reachable. */
+.clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  container-type: size;
 }
 
 /* ---- picking and editing elements ---- */
@@ -111,6 +121,10 @@
   position: absolute;
   inset: 0;
   cursor: default;
+  /* Handles of an element at the edge stay reachable up to this far outside the slide; nothing beyond it can
+     reach the page, so the page never scrolls sideways. A browser without overflow-clip-margin clips at the edge. */
+  overflow: clip;
+  overflow-clip-margin: 1.5rem;
 }
 
 .hit {
@@ -128,6 +142,52 @@
   outline: 2px solid #2563eb;
   outline-offset: 1px;
   background: rgba(37, 99, 235, 0.07);
+  cursor: move;
+  touch-action: none;
+}
+
+/* Handles sit on the selected element's edges and turn with it. They stay a fixed size on screen. */
+.handle,
+.rotateHandle {
+  position: absolute;
+  box-sizing: border-box;
+  background: #fff;
+  border: 2px solid #2563eb;
+  touch-action: none;
+}
+
+.handle {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 3px;
+}
+
+/* A bigger invisible target around each handle, for fingers. */
+.handle::after,
+.rotateHandle::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.handle[data-handle="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.handle[data-handle="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.handle[data-handle="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.handle[data-handle="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.handle[data-handle="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.handle[data-handle="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.handle[data-handle="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.handle[data-handle="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+
+.rotateHandle {
+  left: 50%;
+  top: -32px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  cursor: grab;
 }
 
 .panel {
