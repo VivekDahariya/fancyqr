@@ -41,6 +41,8 @@ export const surprises = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     textBody: text("text_body"),
+    // The surprise itself: a deck of slides as JSON (see src/lib/deck). Null on rows created before decks.
+    content: text("content"),
     mediaKind: text("media_kind", { enum: ["image", "video", "none"] })
       .notNull()
       .default("none"),
@@ -95,4 +97,29 @@ export const rateLimits = sqliteTable(
     count: integer("count").notNull(),
   },
   (t) => [index("rate_limits_window_idx").on(t.windowStart)],
+);
+
+// Uploaded images and videos. The file itself lives in storage under storage_key; this row says whose
+// it is and how big it is. surprise_id is null while a file is uploaded but not yet used by a saved
+// surprise. Deleting the surprise or the owner deletes these rows.
+export const media = sqliteTable(
+  "media",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    surpriseId: text("surprise_id").references(() => surprises.id, {
+      onDelete: "cascade",
+    }),
+    kind: text("kind", { enum: ["image", "video"] }).notNull(),
+    mime: text("mime").notNull(),
+    bytes: integer("bytes").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("media_owner_idx").on(t.ownerId),
+    index("media_surprise_idx").on(t.surpriseId),
+  ],
 );
