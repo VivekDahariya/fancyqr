@@ -1,8 +1,12 @@
+import { SHAPE_KINDS, type ShapeKind } from "../../lib/deck/config.ts";
 import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLength } from "../../lib/deck/elements.ts";
 import type { TransformMove } from "../../lib/deck/geometry.ts";
+import { SHAPE_LABELS, canAddElement, type ShapeStyle } from "../../lib/deck/objects.ts";
 import type { TextStyle } from "../../lib/deck/style.ts";
 import type { Deck, DeckElement } from "../../lib/deck/types.ts";
 import styles from "./deck-editor.module.css";
+import { EmojiPanel } from "./emoji-panel.tsx";
+import { ShapeStylePanel } from "./shape-style-panel.tsx";
 import { TextStylePanel } from "./text-style-panel.tsx";
 
 type Props = {
@@ -15,6 +19,10 @@ type Props = {
   onLayer: (move: LayerMove) => void;
   onTransform: (move: TransformMove) => void;
   onStyle: (patch: Partial<TextStyle>) => void;
+  onAddShape: (kind: ShapeKind) => void;
+  onAddEmoji: () => void;
+  onShapeStyle: (patch: Partial<ShapeStyle>) => void;
+  onEmoji: (emoji: string) => void;
   onDelete: () => void;
 };
 
@@ -36,9 +44,10 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onShapeStyle, onEmoji, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
+  const slideFull = canAddElement(deck, slideIndex) !== null;
   const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
   const budget = selected && selected.type === "text" ? textBudget(deck, selected.id) : 0;
 
@@ -49,7 +58,17 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
         <button type="button" onClick={onAddText} disabled={addBlocked !== null}>
           Add text
         </button>
+        <button type="button" onClick={onAddEmoji} disabled={slideFull}>
+          Add emoji
+        </button>
         {addBlocked ? <span className={styles.hint}>{addBlocked}</span> : null}
+      </div>
+      <div className={styles.segment} role="group" aria-label="Add a shape">
+        {SHAPE_KINDS.map((k) => (
+          <button key={k} type="button" disabled={slideFull} onClick={() => onAddShape(k)}>
+            {SHAPE_LABELS[k]}
+          </button>
+        ))}
       </div>
 
       {elements.length === 0 ? (
@@ -83,6 +102,8 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
             </div>
           ) : null}
           {selected.type === "text" ? <TextStylePanel el={selected} onStyle={onStyle} /> : null}
+          {selected.type === "shape" ? <ShapeStylePanel el={selected} onStyle={onShapeStyle} /> : null}
+          {selected.type === "emoji" ? <EmojiPanel key={selected.id} el={selected} onEmoji={onEmoji} /> : null}
           <div className={styles.segment} role="group" aria-label="Layer">
             {MOVES.map(({ move, label }) => {
               const atEnd = move === "front" || move === "forward" ? position === elements.length - 1 : position === 0;

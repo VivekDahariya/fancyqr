@@ -2,14 +2,15 @@
 
 import { startTransition, useActionState, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
-import { LIMITS, RATIOS, type Ratio } from "../../lib/deck/config.ts";
+import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
+import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
 import { elementToRatio } from "../../lib/deck/ratio.ts";
 import { aspectOf } from "../../lib/deck/stage.ts";
 import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
-import type { Background, Deck } from "../../lib/deck/types.ts";
+import type { Background, Deck, DeckElement } from "../../lib/deck/types.ts";
 import { addSlideEverywhere, editEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
 import styles from "./deck-editor.module.css";
 import { BackgroundPanel } from "./background-panel.tsx";
@@ -145,11 +146,23 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     return true;
   }
 
-  function onAddText() {
+  // Adds a new element on top of the current slide in the current shape, and in every remembered shape (mapped to it).
+  function addNew(el: DeckElement) {
     if (!deck) return;
-    const el = newTextElement(deck.ratio);
     const from = deck.ratio;
     if (apply((d) => addElement(d, current, d.ratio === from ? el : elementToRatio(el, from, d.ratio)))) setSelectedId(el.id);
+  }
+
+  function onAddText() {
+    if (deck) addNew(newTextElement(deck.ratio));
+  }
+
+  function onAddShape(kind: ShapeKind) {
+    if (deck) addNew(newShape(kind, deck.ratio));
+  }
+
+  function onAddEmoji() {
+    if (deck) addNew(newEmoji(deck.ratio));
   }
 
   function onText(value: string) {
@@ -188,6 +201,24 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       return;
     }
     apply((d) => setTextStyle(d, current, selected.id, patch));
+  }
+
+  // Colors and "no fill / no border" mean the same in every slide shape. The border width is a fraction of the
+  // slide width that is scaled when the shape changes, so changing it forgets the remembered shapes, like the font size.
+  function onShapeStyle(patch: Partial<ShapeStyle>) {
+    if (!deck || !selected) return;
+    if ("strokeWidth" in patch) {
+      const next = setShapeStyle(deck, current, selected.id, patch);
+      if (!next) return;
+      setDeck(next);
+      setVariants({});
+      return;
+    }
+    apply((d) => setShapeStyle(d, current, selected.id, patch));
+  }
+
+  function onEmoji(emoji: string) {
+    if (selected) apply((d) => setEmoji(d, current, selected.id, emoji));
   }
 
   function onBackground(bg: Background) {
@@ -299,7 +330,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         </div>
       </div>
 
-      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onDelete={onDelete} />
+      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
 
       <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} />
 
