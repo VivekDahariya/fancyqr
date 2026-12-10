@@ -4,13 +4,15 @@ import { startTransition, useActionState, useMemo, useState, type CSSProperties,
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
+import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
 import { elementToRatio } from "../../lib/deck/ratio.ts";
 import { aspectOf } from "../../lib/deck/stage.ts";
 import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
-import type { Deck } from "../../lib/deck/types.ts";
+import type { Background, Deck } from "../../lib/deck/types.ts";
 import { addSlideEverywhere, editEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
 import styles from "./deck-editor.module.css";
+import { BackgroundPanel } from "./background-panel.tsx";
 import { ElementPanel } from "./element-panel.tsx";
 import { SlideCanvas } from "./slide-view.tsx";
 import { StageOverlay } from "./stage-overlay.tsx";
@@ -173,6 +175,29 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     onGeometry(selected.id, transformBox(selected, move, { width: 1000, height: 1000 / aspectOf(deck.ratio) }));
   }
 
+  // Font, color, bold, italic and alignment mean the same in every slide shape, so they are applied to all
+  // remembered shapes. The font size is a fraction of the slide width that was scaled when the shape changed,
+  // so changing it forgets the remembered shapes, like moving does.
+  function onStyle(patch: Partial<TextStyle>) {
+    if (!deck || !selected) return;
+    if ("size" in patch) {
+      const next = setTextStyle(deck, current, selected.id, patch);
+      if (!next) return;
+      setDeck(next);
+      setVariants({});
+      return;
+    }
+    apply((d) => setTextStyle(d, current, selected.id, patch));
+  }
+
+  function onBackground(bg: Background) {
+    apply((d) => setBackground(d, current, bg));
+  }
+
+  function onBackgroundAll(bg: Background) {
+    apply((d) => setBackgroundAll(d, bg));
+  }
+
   function onDelete() {
     if (!selected) return;
     if (apply((d) => removeElement(d, current, selected.id))) setSelectedId(null);
@@ -274,7 +299,9 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
         </div>
       </div>
 
-      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onDelete={onDelete} />
+      <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onDelete={onDelete} />
+
+      <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} />
 
       <fieldset className={styles.limits}>
         <legend>Who can open it</legend>

@@ -1,7 +1,9 @@
 import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLength } from "../../lib/deck/elements.ts";
 import type { TransformMove } from "../../lib/deck/geometry.ts";
+import type { TextStyle } from "../../lib/deck/style.ts";
 import type { Deck, DeckElement } from "../../lib/deck/types.ts";
 import styles from "./deck-editor.module.css";
+import { TextStylePanel } from "./text-style-panel.tsx";
 
 type Props = {
   deck: Deck;
@@ -12,6 +14,7 @@ type Props = {
   onText: (value: string) => void;
   onLayer: (move: LayerMove) => void;
   onTransform: (move: TransformMove) => void;
+  onStyle: (patch: Partial<TextStyle>) => void;
   onDelete: () => void;
 };
 
@@ -33,7 +36,7 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
   const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
@@ -79,6 +82,7 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
               </span>
             </div>
           ) : null}
+          {selected.type === "text" ? <TextStylePanel el={selected} onStyle={onStyle} /> : null}
           <div className={styles.segment} role="group" aria-label="Layer">
             {MOVES.map(({ move, label }) => {
               const atEnd = move === "front" || move === "forward" ? position === elements.length - 1 : position === 0;
