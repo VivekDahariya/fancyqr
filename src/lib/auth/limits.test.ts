@@ -7,6 +7,7 @@ import type { Client } from "@libsql/client";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { createDb, type Db } from "../../db/client.ts";
 import { rateLimits } from "../../db/schema.ts";
+import { parseClientIp } from "./ip.ts";
 import { checkLoginAllowed, checkSignupAllowed, checkViewAllowed, POLICY } from "./limits.ts";
 
 let db: Db;
@@ -94,4 +95,19 @@ test("limits: viewing is blocked per IP after the limit; other IPs are independe
   }
   assert.equal((await checkViewAllowed(db, { ip: "6.6.6.6", nowSec: 40_000 })).ok, false);
   assert.deepEqual(await checkViewAllowed(db, { ip: "6.6.6.7", nowSec: 40_000 }), { ok: true });
+});
+
+test("limits: changing the last half of an IPv6 address does not give a fresh allowance, another network does", async () => {
+  const limit = POLICY.signupIp.limit;
+  for (let i = 0; i < limit; i++) {
+    const ip = parseClientIp(`2001:db8:55:66:${i.toString(16)}:abcd:${(i * 7919).toString(16)}:1`, null);
+    assert.deepEqual(await checkSignupAllowed(db, { ip, nowSec: 20_000 }), { ok: true }, `attempt ${i + 1}`);
+  }
+  const sameNetwork = parseClientIp("2001:db8:55:66:ffff:ffff:ffff:ffff", null);
+  assert.equal((await checkSignupAllowed(db, { ip: sameNetwork, nowSec: 20_000 })).ok, false, "the next address in the same /64 is blocked");
+  const otherNetwork = parseClientIp("2001:db8:55:67::1", null);
+  assert.deepEqual(await checkSignupAllowed(db, { ip: otherNetwork, nowSec: 20_000 }), { ok: true }, "a different /64 is a different visitor");
+  const mapped = parseClientIp("::ffff:203.0.113.9", null);
+  for (let i = 0; i < limit; i++) await checkSignupAllowed(db, { ip: "203.0.113.9", nowSec: 20_000 });
+  assert.equal((await checkSignupAllowed(db, { ip: mapped, nowSec: 20_000 })).ok, false, "an IPv4-mapped address shares the IPv4 address's allowance");
 });
