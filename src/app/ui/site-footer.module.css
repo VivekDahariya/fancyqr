@@ -1,0 +1,38 @@
+.footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bar {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.links a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.links a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

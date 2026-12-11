@@ -309,3 +309,28 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Long text pages (Privacy, Terms) ---- */
+
+.fq-prose {
+  max-width: 44rem;
+}
+
+.fq-prose h2 {
+  margin-top: 2rem;
+}
+
+.fq-prose ul {
+  margin: 0 0 0.75rem 1.25rem;
+}
+
+.fq-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.fq-prose a {
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
