@@ -48,6 +48,9 @@ test("config: the endpoint must be an https origin with no path, credentials or 
   for (const bad of ["", "not a url", "http://x.r2.cloudflarestorage.com", "ftp://x.example", "https://x.example/bucket", "https://u:p@x.example", "https://x.example/?a=1", "https://x.example/#h"]) {
     assert.throws(() => parseEndpoint(bad, true), /R2_ENDPOINT/, bad);
   }
+  for (const bad of ["https://*.example.com", "https://a_b.example.com", "https://[2001:db8::1]", "https://-x.example", "https://x..example"]) {
+    assert.throws(() => parseEndpoint(bad, true), /R2_ENDPOINT/, bad);
+  }
   assert.equal(parseEndpoint("https://x.example", true), "https://x.example");
   assert.equal(parseEndpoint("https://x.example:8443/", true), "https://x.example:8443");
 });

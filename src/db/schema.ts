@@ -123,3 +123,22 @@ export const media = sqliteTable(
     index("media_surprise_idx").on(t.surpriseId),
   ],
 );
+
+// A file the browser is sending straight to storage. The row is made BEFORE the upload starts and reserves room in
+// the owner's space (counted together with media until it expires or is finished), so unfinished uploads can never
+// grow past the account limit. Finishing an upload deletes this row and creates the media row. The file waits in
+// storage under staging_key (never served to anyone) until the server has checked it.
+export const uploadIntents = sqliteTable(
+  "upload_intents",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["image", "video"] }).notNull(),
+    bytes: integer("bytes").notNull(),
+    stagingKey: text("staging_key").notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("upload_intents_owner_idx").on(t.ownerId)],
+);

@@ -62,7 +62,8 @@ test("permissions: the camera is for the site itself, everything else sensitive 
 
 test("config: the site applies the list to every path, in production only for the strict parts", async () => {
   const text = await readFile("next.config.ts", "utf8");
-  assert.match(text, /securityHeaders\(\{ production: process\.env\.NODE_ENV === "production"/);
+  assert.match(text, /const production = process\.env\.NODE_ENV === "production"/);
+  assert.match(text, /securityHeaders\(\{ production, scriptInline: true/);
   assert.match(text, /source: "\/:path\*"/);
 });
 

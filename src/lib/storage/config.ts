@@ -8,6 +8,8 @@ export const R2_VARS = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECR
 
 const BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** Plain host names and IPv4 addresses only: no wildcards, underscores or anything else that could mean more than one site in a policy. */
+const HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
 
 /** The origin of an R2 endpoint, or a throw saying what is wrong. Plain http is allowed only for a loopback address outside production. */
 export function parseEndpoint(raw: string, production: boolean): string {
@@ -17,6 +19,7 @@ export function parseEndpoint(raw: string, production: boolean): string {
   } catch {
     throw new Error("R2_ENDPOINT is not a valid URL (expected https://<account id>.r2.cloudflarestorage.com)");
   }
+  if (!HOST_NAME.test(url.hostname) && !LOOPBACK.has(url.hostname)) throw new Error("R2_ENDPOINT must be a plain host name");
   const loopback = LOOPBACK.has(url.hostname);
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback && !production)) {
     throw new Error("R2_ENDPOINT must start with https://");
