@@ -1,6 +1,7 @@
-import { decodeImage, type ImageLike } from "./decode.ts";
+import { decodeImage, type Decoded, type ImageLike } from "./decode.ts";
 import { buildGrid } from "./encode.ts";
 import { DRAWING_CELLS } from "./layout.ts";
+import { locateAndDecode } from "./locate.ts";
 import { COLOR_COUNT } from "./palette.ts";
 import { gridToRgba, type Rgba } from "./raster.ts";
 import { fail, ok, type Result } from "./result.ts";
@@ -59,13 +60,29 @@ export function qrImageFromParts(
 /** What a scanner sends to the server: the secret token and the drawing string. */
 export type QrParts = { token: string; drawing: string };
 
-/** Reads a QR image's pixels (as given by a canvas) back into token + drawing string. */
-export function partsFromImage(img: ImageLike): Result<QrParts> {
-  const decoded = decodeImage(img);
+function partsFromDecoded(decoded: Result<Decoded>): Result<QrParts> {
   if (!decoded.ok) return decoded;
   const token = bytesToToken(decoded.value.key);
   if (token === null) return fail("No FancyQR code was found in this image.");
   const drawing = drawingToString(decoded.value.drawing);
   if (!drawing.ok) return drawing;
   return ok({ token, drawing: drawing.value });
+}
+
+/** Reads a QR image's pixels (as given by a canvas) back into token + drawing string. */
+export function partsFromImage(img: ImageLike): Result<QrParts> {
+  return partsFromDecoded(decodeImage(img));
+}
+
+/**
+ * Reads a code out of a photo or a screenshot: the code may be small, rotated, seen from an angle, with other things
+ * around it. A picture that is just the code is read straight away (tryDirect, the default); otherwise, or if that
+ * fails, the code is searched for and straightened first. A live camera loop passes tryDirect: false.
+ */
+export function partsFromPhoto(img: ImageLike, options: { tryDirect?: boolean } = {}): Result<QrParts> {
+  if (options.tryDirect !== false) {
+    const direct = partsFromDecoded(decodeImage(img));
+    if (direct.ok) return direct;
+  }
+  return partsFromDecoded(locateAndDecode(img));
 }

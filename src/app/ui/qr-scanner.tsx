@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { openByQrAction, type OpenedSurprise } from "../actions/scan.ts";
-import { partsFromImage } from "../../lib/pixelqr/codec.ts";
+import { partsFromPhoto } from "../../lib/pixelqr/codec.ts";
 import { fitWithin } from "../../lib/pixelqr/fit.ts";
 import { DeckViewer } from "./deck-viewer.tsx";
 
@@ -42,7 +42,8 @@ export function QrScanner() {
       ctx.fillRect(0, 0, size.width, size.height);
       ctx.drawImage(bitmap, 0, 0, size.width, size.height);
       bitmap.close();
-      const parts = partsFromImage(ctx.getImageData(0, 0, size.width, size.height));
+      // A picture of just the code is read straight away; a photo or screenshot has the code searched for first.
+      const parts = partsFromPhoto(ctx.getImageData(0, 0, size.width, size.height));
       if (!parts.ok) {
         setPhase({ kind: "error", message: parts.error });
         return;
