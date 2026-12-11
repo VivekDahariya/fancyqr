@@ -5,7 +5,10 @@ import { checkViewAllowed } from "../../lib/auth/limits.ts";
 import { getClientIp } from "../../lib/auth/request-ip.ts";
 import { isShareToken } from "../../lib/auth/tokens.ts";
 import type { Deck } from "../../lib/deck/types.ts";
-import { loadDeckForView } from "../../lib/surprises/content.ts";
+import { mediaRefs } from "../../lib/deck/validate.ts";
+import { getTicketSecret } from "../../lib/media/ticket-secret.ts";
+import { issueMediaTicket } from "../../lib/media/viewer-access.ts";
+import { loadViewContent } from "../../lib/surprises/content.ts";
 import { parseDrawing } from "../../lib/surprises/drawing.ts";
 import { viewSurpriseByQr } from "../../lib/surprises/qr-view.ts";
 import type { ViewableSurprise } from "../../lib/surprises/service.ts";
@@ -29,6 +32,9 @@ export async function openByQrAction(token: unknown, drawing: unknown): Promise<
     return { status: "error", message: UNAVAILABLE_MESSAGE };
   }
 
+  // A missing signing key is found BEFORE a view is used up, not after.
+  getTicketSecret();
+
   const db = await getDb();
   const gate = await checkViewAllowed(db, { ip: await getClientIp() });
   if (!gate.ok) return { status: "error", message: gate.error };
@@ -37,7 +43,14 @@ export async function openByQrAction(token: unknown, drawing: unknown): Promise<
   const result = await viewSurpriseByQr(db, token, drawing, viewerKey);
   if (result.status === "ok") {
     // Read only after the viewer was admitted and the view was counted; it decides nothing.
-    return { status: "ok", surprise: { ...result.surprise, deck: await loadDeckForView(db, token) } };
+    const content = await loadViewContent(db, token);
+    const deck = content?.deck ?? null;
+    if (content && deck) {
+      const refs = mediaRefs(deck);
+      // The view is paid for, so this device may now fetch this surprise's pictures for a short while.
+      if (refs.imageIds.length + refs.videoIds.length > 0) await issueMediaTicket(content.id, viewerKey);
+    }
+    return { status: "ok", surprise: { ...result.surprise, deck } };
   }
   return { status: "error", message: viewFailureMessage(result.status) };
 }

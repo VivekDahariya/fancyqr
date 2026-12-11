@@ -24,7 +24,7 @@ export function boxStyle(el: DeckElement): CSSProperties {
 /** Where an uploaded file is loaded from. Given by whoever shows the slide: the editor and the viewer each have their own way in. */
 export type MediaSrc = (mediaId: string) => string;
 
-function ElementView({ el, deck, mediaSrc }: { el: DeckElement; deck: Deck; mediaSrc?: MediaSrc }) {
+function ElementView({ el, deck, mediaSrc, lowPriority }: { el: DeckElement; deck: Deck; mediaSrc?: MediaSrc; lowPriority: boolean }) {
   const box = boxStyle(el);
 
   switch (el.type) {
@@ -110,7 +110,7 @@ function ElementView({ el, deck, mediaSrc }: { el: DeckElement; deck: Deck; medi
       // Without a way to load files (a template preview, say) a quiet placeholder keeps the layout.
       return (
         <div className={styles.element} style={box}>
-          {mediaSrc ? <StoredImage src={mediaSrc(el.mediaId)} /> : <div className={styles.missing}>Picture</div>}
+          {mediaSrc ? <StoredImage src={mediaSrc(el.mediaId)} lowPriority={lowPriority} /> : <div className={styles.missing}>Picture</div>}
         </div>
       );
 
@@ -129,11 +129,12 @@ function ElementView({ el, deck, mediaSrc }: { el: DeckElement; deck: Deck; medi
  * "container-type: size", because every size inside is in container units. Used by the viewer and
  * by the editor, so what the maker sees is what the viewer gets.
  */
-export function SlideCanvas({ deck, slide, mediaSrc }: { deck: Deck; slide: Slide; mediaSrc?: MediaSrc }) {
+/** lowPriority: this slide is not showing (it is loaded ahead of time), so what the visible slide needs comes first. */
+export function SlideCanvas({ deck, slide, mediaSrc, lowPriority = false }: { deck: Deck; slide: Slide; mediaSrc?: MediaSrc; lowPriority?: boolean }) {
   return (
     <div className={styles.slide} style={{ background: slideBackgroundCss(slide.background) }} data-testid="slide">
       {slide.elements.map((el) => (
-        <ElementView key={el.id} el={el} deck={deck} mediaSrc={mediaSrc} />
+        <ElementView key={el.id} el={el} deck={deck} mediaSrc={mediaSrc} lowPriority={lowPriority} />
       ))}
     </div>
   );

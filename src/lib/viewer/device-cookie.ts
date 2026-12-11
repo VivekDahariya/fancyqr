@@ -27,3 +27,9 @@ export async function getOrCreateViewerKey(): Promise<string> {
   });
   return token;
 }
+
+/** The device id if this browser already has one; never creates it (safe in Route Handlers that only check). */
+export async function readViewerKey(): Promise<string | null> {
+  const value = (await cookies()).get(DEVICE_COOKIE)?.value;
+  return isSessionToken(value) ? value : null;
+}

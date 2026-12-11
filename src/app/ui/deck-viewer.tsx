@@ -6,11 +6,13 @@ import type { Deck } from "../../lib/deck/types.ts";
 import styles from "./deck-viewer.module.css";
 import { SlideCanvas } from "./slide-view.tsx";
 
+/** The viewer's pictures come from the ticket it was given when the surprise was opened. */
+const viewerMediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
+
 export function DeckViewer({ deck }: { deck: Deck }) {
   const [index, setIndex] = useState(0);
   const press = useRef<{ x: number; y: number; t: number; fraction: number } | null>(null);
   const count = deck.slides.length;
-  const slide = deck.slides[index];
 
   function go(direction: "next" | "prev") {
     setIndex((i) => stepIndex(i, direction, count));
@@ -51,7 +53,13 @@ export function DeckViewer({ deck }: { deck: Deck }) {
         }}
         data-testid="stage"
       >
-        <SlideCanvas key={index} deck={deck} slide={slide} />
+        {/* Every slide is mounted and only the current one is shown, so all pictures load once, when the surprise
+            opens, and moving between slides never waits for (or re-downloads) a picture. */}
+        {deck.slides.map((s, i) => (
+          <div key={i} style={{ display: i === index ? "contents" : "none" }}>
+            <SlideCanvas deck={deck} slide={s} mediaSrc={viewerMediaSrc} lowPriority={i !== index} />
+          </div>
+        ))}
       </div>
       {count > 1 ? (
         <div className={styles.nav}>
