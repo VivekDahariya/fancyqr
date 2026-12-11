@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { qrImageFromParts } from "../../lib/pixelqr/codec.ts";
+import styles from "./qr-export.module.css";
 
 const DOWNLOAD_NAME = "fancyqr-surprise.png";
 
@@ -34,27 +35,31 @@ export function QrExport({ drawing, token }: { drawing: string; token: string })
     }, "image/png");
   }
 
-  if (!built.ok) return <p role="alert">This QR could not be built. {built.error}</p>;
+  if (!built.ok) return <p role="alert" className="fq-error">This QR could not be built. {built.error}</p>;
 
   return (
-    <div>
-      <canvas
-        ref={canvasRef}
-        width={built.value.width}
-        height={built.value.height}
-        aria-label="Your QR image"
-        style={{ width: "min(100%, 420px)", height: "auto", imageRendering: "pixelated", border: "1px solid #888", display: "block" }}
-      />
-      <p style={{ margin: "12px 0" }}>
-        <button type="button" onClick={download}>
-          Download PNG
-        </button>
-      </p>
-      <p>
-        Send this image as a <strong>file or document</strong>, not as a photo: chat apps can shrink
-        photos, which can make the QR unreadable. Anyone who has this image can open the surprise
-        within the limits you set, so share it only with the person it is for.
-      </p>
+    <div className={styles.layout}>
+      <div className={styles.frame}>
+        <canvas
+          ref={canvasRef}
+          width={built.value.width}
+          height={built.value.height}
+          aria-label="Your QR image"
+          className={styles.canvas}
+        />
+      </div>
+      <div className={styles.side}>
+        <div>
+          <button type="button" onClick={download} className="fq-btn fq-btn-primary">
+            Download PNG
+          </button>
+        </div>
+        <p className="fq-note">
+          Send this image as a <strong>file or document</strong>, not as a photo: chat apps can shrink
+          photos, which can make the QR unreadable. Anyone who has this image can open the surprise
+          within the limits you set, so share it only with the person it is for.
+        </p>
+      </div>
     </div>
   );
 }

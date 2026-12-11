@@ -38,14 +38,14 @@ async function QrContent({ params }: { params: Promise<{ id: string }> }) {
   if (!qr) notFound(); // missing and someone else's look the same
   return (
     <>
-      <h2>{qr.title}</h2>
+      <h2 style={{ marginTop: 0 }}>{qr.title}</h2>
       {qr.drawing === null ? (
         <DrawingBoard surpriseId={qr.id} />
       ) : (
         <>
           <QrExport key={qr.shareToken} drawing={qr.drawing} token={qr.shareToken} />
-          <p>
-            <Link href={`/dashboard/${qr.id}/edit`} prefetch={false}>
+          <p className="fq-muted" style={{ marginTop: "1.5rem" }}>
+            <Link href={`/dashboard/${qr.id}/edit`} prefetch={false} className="fq-link">
               Edit this surprise
             </Link>{" "}
             (the QR stays the same)

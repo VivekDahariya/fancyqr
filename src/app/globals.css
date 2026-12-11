@@ -10,6 +10,8 @@
   --accent-soft: #efe9ff;
   --danger: #b42318;
   --danger-soft: #fdecea;
+  --warn: #8a5300;
+  --ok: #1a6b3a;
   --radius: 0.75rem;
   --shadow: 0 1px 2px rgb(27 23 34 / 0.06), 0 6px 18px rgb(27 23 34 / 0.06);
 }
@@ -26,6 +28,8 @@
     --accent-soft: #2a2142;
     --danger: #ff9188;
     --danger-soft: #3a1a18;
+    --warn: #ffc069;
+    --ok: #7ddba0;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
   }
 }
@@ -196,6 +200,13 @@ a {
   background: var(--danger-soft);
 }
 
+/* A button that is "on" (a chosen tool, color or size) */
+.fq-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .fq-btn-small {
   min-height: 2.25rem;
   padding: 0.25rem 0.8rem;
@@ -243,6 +254,34 @@ a {
   border-radius: var(--radius);
   background: var(--danger-soft);
   color: var(--danger);
+  font-size: 0.95rem;
+}
+
+/* ---- Notes: a short message in a box ---- */
+
+.fq-note {
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-size: 0.95rem;
+}
+
+.fq-note p:last-child {
+  margin-bottom: 0;
+}
+
+/* The question that appears before something cannot be undone */
+.fq-confirm {
+  flex-basis: 100%;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+}
+
+.fq-confirm p {
+  margin-bottom: 0.6rem;
   font-size: 0.95rem;
 }
 

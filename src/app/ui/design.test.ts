@@ -35,6 +35,10 @@ const PAIRS: [string, string][] = [
   ["accent", "accent-soft"],
   ["danger", "danger-soft"],
   ["foreground", "surface"],
+  ["warn", "background"],
+  ["warn", "surface"],
+  ["ok", "background"],
+  ["ok", "surface"],
 ];
 
 for (const dark of [false, true]) {
@@ -50,7 +54,7 @@ for (const dark of [false, true]) {
 test("design: the dark colors define every color the light ones do", () => {
   const light = Object.keys(tokens(false));
   const darkBlock = css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/)![1];
-  for (const name of light) if (/^(background|foreground|muted|surface|line|accent|accent-fg|accent-soft|danger|danger-soft)$/.test(name)) assert.match(darkBlock, new RegExp(`--${name}:`), name);
+  for (const name of light) if (/^(background|foreground|muted|surface|line|accent|accent-fg|accent-soft|danger|danger-soft|warn|ok)$/.test(name)) assert.match(darkBlock, new RegExp(`--${name}:`), name);
 });
 
 async function pages(dir: string): Promise<string[]> {

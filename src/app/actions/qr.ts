@@ -12,7 +12,7 @@ export type CheckDrawingResult =
   | { status: "taken" }
   | { status: "error"; message: string };
 
-/** done: the QR was replaced; the browser then loads the QR page fresh (see DrawingBoard). */
+/** done: the QR was saved or replaced; the browser then loads the QR page fresh (see DrawingBoard). */
 export type SaveDrawingState = { error?: string; done?: boolean } | undefined;
 
 // The owner always comes from the session, never from the submitted form.
@@ -44,7 +44,9 @@ export async function saveDrawingAction(
   if (!id) return { error: MSG_NOT_FOUND };
   const result = await setSurpriseDrawing(await getDb(), user.id, id, formData.get("drawing"));
   if (!result.ok) return { error: result.error };
-  redirect(`/dashboard/${encodeURIComponent(id)}/qr`); // redirect() throws internally, so it must stay outside any try/catch
+  // No redirect() here on purpose, for the same reason as in replaceQrAction: the QR page is already on screen (showing the
+  // drawing board), and a soft redirect to the same address left the board there instead of the finished QR.
+  return { done: true };
 }
 
 // Gives the surprise a NEW QR (new secret and new drawing). The old image stops working at once.

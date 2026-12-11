@@ -43,5 +43,5 @@ test("new surprise: editing and the dashboard are unchanged in how they reach th
   const edit = await readFile("src/app/dashboard/[id]/edit/page.tsx", "utf8");
   assert.match(edit, /<DeckEditor[\s\S]*existing=\{\{/);
   const dash = await readFile("src/app/dashboard/page.tsx", "utf8");
-  assert.match(dash, /<Link href="\/dashboard\/new">Create a surprise<\/Link>/);
+  assert.match(dash, /<Link href="\/dashboard\/new" className="fq-btn fq-btn-primary">\s*Create a surprise\s*<\/Link>/);
 });

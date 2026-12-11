@@ -108,7 +108,8 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
   const saveError = saveState?.error && submittedText === text ? saveState.error : null;
   const confirming = mode === "replace" && confirmedFor === text;
   const replaced = saveState?.done === true;
-  // A replaced QR is shown by loading its page from scratch, so the old QR cannot stay on screen next to the new one.
+  // A saved or replaced QR is shown by loading its page from scratch: the page is already open, so a soft redirect to the
+  // same address would leave the old screen (the board, or the old QR) in place.
   useEffect(() => {
     if (replaced) window.location.assign(new URL(`/dashboard/${encodeURIComponent(surpriseId)}/qr`, window.location.origin).href);
   }, [replaced, surpriseId]);
@@ -212,8 +213,10 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
               width: 36,
               height: 36,
               background: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`,
-              border: color === i ? "3px solid #888" : "1px solid #888",
-              outline: color === i ? "2px solid currentColor" : "none",
+              border: color === i ? "3px solid var(--accent)" : "1px solid var(--line)",
+              borderRadius: 8,
+              outline: color === i ? "2px solid var(--background)" : "none",
+              outlineOffset: -5,
               cursor: "pointer",
             }}
           />
@@ -221,26 +224,26 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
-        <button type="button" aria-pressed={tool === "draw"} onClick={() => setTool("draw")}>
+        <button type="button" aria-pressed={tool === "draw"} onClick={() => setTool("draw")} className="fq-btn fq-btn-small">
           Draw
         </button>
-        <button type="button" aria-pressed={tool === "fill"} onClick={() => setTool("fill")}>
+        <button type="button" aria-pressed={tool === "fill"} onClick={() => setTool("fill")} className="fq-btn fq-btn-small">
           Fill
         </button>
         {BRUSH_SIZES.map((b) => (
-          <button key={b} type="button" aria-pressed={brush === b} onClick={() => setBrush(b)} disabled={tool === "fill"}>
+          <button key={b} type="button" aria-pressed={brush === b} onClick={() => setBrush(b)} disabled={tool === "fill"} className="fq-btn fq-btn-small">
             Brush {b}
           </button>
         ))}
-        <button type="button" onClick={undo} disabled={history.length === 0}>
+        <button type="button" onClick={undo} disabled={history.length === 0} className="fq-btn fq-btn-small">
           Undo
         </button>
-        <button type="button" onClick={clearAll}>
+        <button type="button" onClick={clearAll} className="fq-btn fq-btn-small">
           Clear
         </button>
       </div>
 
-      <div style={{ position: "relative", width: "min(100%, 512px)", aspectRatio: "1 / 1", border: "1px solid #888" }}>
+      <div style={{ position: "relative", width: "min(100%, 512px)", aspectRatio: "1 / 1", border: "1px solid var(--line)", borderRadius: 8, overflow: "hidden" }}>
         <canvas
           ref={canvasRef}
           width={DRAWING_SIZE}
@@ -266,12 +269,16 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
       </div>
 
       <div style={{ margin: "12px 0" }}>
-        <button type="button" onClick={checkAvailability} disabled={shownCheck?.status === "checking"}>
+        <button type="button" onClick={checkAvailability} disabled={shownCheck?.status === "checking"} className="fq-btn fq-btn-small">
           {shownCheck?.status === "checking" ? "Checking..." : "Check if this drawing is available"}
         </button>
         {shownCheck?.status === "free" ? <p role="status">This drawing is available.</p> : null}
         {shownCheck?.status === "taken" ? <p role="status">That drawing is already used. Try changing it a little bit.</p> : null}
-        {shownCheck?.status === "error" ? <p role="alert">{shownCheck.message}</p> : null}
+        {shownCheck?.status === "error" ? (
+          <p role="alert" className="fq-error">
+            {shownCheck.message}
+          </p>
+        ) : null}
       </div>
 
       <form
@@ -285,22 +292,26 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
         {mode === "replace" ? (
           <>
             <p>Saving makes this drawing the NEW QR for this surprise.</p>
-            {saveError ? <p role="alert">{saveError}</p> : null}
+            {saveError ? (
+              <p role="alert" className="fq-error">
+                {saveError}
+              </p>
+            ) : null}
             {confirming ? (
-              <div role="group" aria-label="Confirm replacing the QR">
+              <div role="group" aria-label="Confirm replacing the QR" className="fq-confirm">
                 <p>
                   Replace the QR? The old QR image stops working at once, and the views and devices used so far start
                   again.
                 </p>
-                <button type="submit" disabled={saving || replaced}>
+                <button type="submit" disabled={saving || replaced} className="fq-btn fq-btn-danger">
                   {saving || replaced ? "Replacing..." : "Yes, replace my QR"}
                 </button>{" "}
-                <button type="button" disabled={saving || replaced} onClick={() => setConfirmedFor(null)}>
+                <button type="button" disabled={saving || replaced} onClick={() => setConfirmedFor(null)} className="fq-btn">
                   Keep my old QR
                 </button>
               </div>
             ) : (
-              <button type="button" disabled={saving || text === ""} onClick={() => setConfirmedFor(text)}>
+              <button type="button" disabled={saving || text === ""} onClick={() => setConfirmedFor(text)} className="fq-btn fq-btn-primary">
                 Use this drawing as my new QR
               </button>
             )}
@@ -308,9 +319,13 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
         ) : (
           <>
             <p>Saving makes this drawing the QR for this surprise.</p>
-            {saveError ? <p role="alert">{saveError}</p> : null}
-            <button type="submit" disabled={saving || text === ""}>
-              {saving ? "Saving..." : "Save this drawing as my QR"}
+            {saveError ? (
+              <p role="alert" className="fq-error">
+                {saveError}
+              </p>
+            ) : null}
+            <button type="submit" disabled={saving || replaced || text === ""} className="fq-btn fq-btn-primary">
+              {saving || replaced ? "Saving..." : "Save this drawing as my QR"}
             </button>
           </>
         )}

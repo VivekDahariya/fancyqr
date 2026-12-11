@@ -14,12 +14,15 @@ export function ConfirmAction({
   label,
   question,
   confirmLabel,
+  danger = false,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   id: string;
   label: string;
   question: string;
   confirmLabel: string;
+  /** Draws the button in the warning color (for delete and revoke). */
+  danger?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -37,7 +40,7 @@ export function ConfirmAction({
 
   if (!asking) {
     return (
-      <button ref={ask} type="button" onClick={() => setAsking(true)}>
+      <button ref={ask} type="button" onClick={() => setAsking(true)} className={`fq-btn fq-btn-small${danger ? " fq-btn-danger" : ""}`}>
         {label}
       </button>
     );
@@ -47,16 +50,21 @@ export function ConfirmAction({
       action={action}
       role="group"
       aria-label={`Confirm: ${label}`}
+      className="fq-confirm"
       onKeyDown={(e: KeyboardEvent<HTMLFormElement>) => {
         if (e.key === "Escape") close();
       }}
     >
       <input type="hidden" name="id" value={id} />
       <p role="alert">{question}</p>
-      <button type="submit">{confirmLabel}</button>{" "}
-      <button ref={cancel} type="button" onClick={close}>
-        Cancel
-      </button>
+      <div className="fq-btn-row">
+        <button type="submit" className="fq-btn fq-btn-small fq-btn-danger">
+          {confirmLabel}
+        </button>
+        <button ref={cancel} type="button" onClick={close} className="fq-btn fq-btn-small">
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }
