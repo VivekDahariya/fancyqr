@@ -5,6 +5,7 @@ import { FONT_STACKS, emojiSizeCqw, slideBackgroundCss } from "../../lib/deck/st
 import type { Deck, DeckElement, Slide } from "../../lib/deck/types.ts";
 import "./fonts.ts";
 import styles from "./slide-view.module.css";
+import { StoredImage } from "./stored-image.tsx";
 
 // Everything here is built from the validated deck as React elements: text is only ever text, and
 // colors, fonts and numbers have already been restricted by the validator.
@@ -20,7 +21,10 @@ export function boxStyle(el: DeckElement): CSSProperties {
   };
 }
 
-function ElementView({ el, deck }: { el: DeckElement; deck: Deck }) {
+/** Where an uploaded file is loaded from. Given by whoever shows the slide: the editor and the viewer each have their own way in. */
+export type MediaSrc = (mediaId: string) => string;
+
+function ElementView({ el, deck, mediaSrc }: { el: DeckElement; deck: Deck; mediaSrc?: MediaSrc }) {
   const box = boxStyle(el);
 
   switch (el.type) {
@@ -103,11 +107,18 @@ function ElementView({ el, deck }: { el: DeckElement; deck: Deck }) {
       );
 
     case "image":
-    case "video":
-      // Uploaded files are shown from a later step on; until then a quiet placeholder keeps the layout.
+      // Without a way to load files (a template preview, say) a quiet placeholder keeps the layout.
       return (
         <div className={styles.element} style={box}>
-          <div className={styles.missing}>{el.type === "image" ? "Image" : "Video"}</div>
+          {mediaSrc ? <StoredImage src={mediaSrc(el.mediaId)} /> : <div className={styles.missing}>Picture</div>}
+        </div>
+      );
+
+    case "video":
+      // Videos are shown from a later step on; until then a quiet placeholder keeps the layout.
+      return (
+        <div className={styles.element} style={box}>
+          <div className={styles.missing}>Video</div>
         </div>
       );
   }
@@ -118,11 +129,11 @@ function ElementView({ el, deck }: { el: DeckElement; deck: Deck }) {
  * "container-type: size", because every size inside is in container units. Used by the viewer and
  * by the editor, so what the maker sees is what the viewer gets.
  */
-export function SlideCanvas({ deck, slide }: { deck: Deck; slide: Slide }) {
+export function SlideCanvas({ deck, slide, mediaSrc }: { deck: Deck; slide: Slide; mediaSrc?: MediaSrc }) {
   return (
     <div className={styles.slide} style={{ background: slideBackgroundCss(slide.background) }} data-testid="slide">
       {slide.elements.map((el) => (
-        <ElementView key={el.id} el={el} deck={deck} />
+        <ElementView key={el.id} el={el} deck={deck} mediaSrc={mediaSrc} />
       ))}
     </div>
   );

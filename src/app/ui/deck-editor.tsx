@@ -1,10 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
+import { canAddPicture, newPicture } from "../../lib/deck/media-elements.ts";
+import { uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
 import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
@@ -23,9 +25,18 @@ import { StageOverlay } from "./stage-overlay.tsx";
 
 export type DeckEditorLimits = { titleMax: number; maxScans: number; maxViewers: number };
 
+/** Where the editor loads its own uploaded pictures from: the maker is logged in, so the file is theirs to see. */
+const editorMediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
+
 const RATIO_LABELS: Record<Ratio, string> = { "1:1": "Square", "9:16": "Portrait", "16:9": "Wide" };
 
 type Pending = "remove" | "reset" | null;
+
+/** Puts a new element on top of a slide in the current shape and, mapped to it, in every remembered shape. */
+function placeElement(deck: Deck, variants: Variants, slideIndex: number, el: DeckElement): { deck: Deck; variants: Variants } | null {
+  const from = deck.ratio;
+  return editEverywhere(deck, variants, (d) => addElement(d, slideIndex, d.ratio === from ? el : elementToRatio(el, from, d.ratio)));
+}
 
 export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [state, formAction, submitting] = useActionState<DeckFormState, FormData>(createDeckSurpriseAction, undefined);
@@ -40,6 +51,11 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [drawing, setDrawing] = useState<PenStroke[] | null>(null);
   const [penColor, setPenColor] = useState(DEFAULT_PEN_COLOR);
   const [penPercent, setPenPercent] = useState(DEFAULT_PEN_PERCENT);
+  // One picture uploads at a time. Uploading takes a moment; everything else stays usable meanwhile.
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  // The upload finishes later, so it must add the picture to the editor as it is THEN, not as it was when the file was chosen.
+  const latest = useRef<{ deck: Deck | null; variants: Variants; current: number }>({ deck: null, variants: {}, current: 0 });
 
   // Plain controlled fields: they keep what was typed when the server sends an error back.
   const [title, setTitle] = useState("");
@@ -80,6 +96,10 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setSelectedId(null);
     setPending(null);
   }
+
+  useEffect(() => {
+    latest.current = { deck, variants, current };
+  });
 
   if (deck === null) {
     return (
@@ -156,8 +176,11 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   // Adds a new element on top of the current slide in the current shape, and in every remembered shape (mapped to it).
   function addNew(el: DeckElement) {
     if (!deck) return;
-    const from = deck.ratio;
-    if (apply((d) => addElement(d, current, d.ratio === from ? el : elementToRatio(el, from, d.ratio)))) setSelectedId(el.id);
+    const r = placeElement(deck, variants, current, el);
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    setSelectedId(el.id);
   }
 
   function onAddText() {
@@ -170,6 +193,36 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
 
   function onAddEmoji() {
     if (deck) addNew(newEmoji(deck.ratio));
+  }
+
+  // The finished upload becomes a picture on the slide that is showing now (it may not be the one that was showing when the file was chosen).
+  function onPictureReady(file: UploadedPicture) {
+    const { deck: d, variants: v, current: c } = latest.current;
+    if (!d) return; // the maker started over meanwhile; the unused upload is cleaned up later
+    const why = canAddPicture(d, c);
+    if (why) {
+      setUploadError(why);
+      return;
+    }
+    const el = newPicture(file, d.ratio);
+    const r = placeElement(d, v, c, el);
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    setSelectedId(el.id);
+  }
+
+  async function onPickPicture(file: File) {
+    if (uploading || drawing !== null) return;
+    setUploadError(null);
+    setUploading(true);
+    const result = await uploadPicture(file);
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
+    }
+    onPictureReady(result.value);
   }
 
   function onText(value: string) {
@@ -295,7 +348,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       <div className={styles.stageWrap}>
         <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
           <div className={styles.clip}>
-            <SlideCanvas key={current} deck={deck} slide={slide} />
+            <SlideCanvas key={current} deck={deck} slide={slide} mediaSrc={editorMediaSrc} />
           </div>
           {drawing === null ? (
             <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
@@ -375,7 +428,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       </fieldset>
 
       {drawing === null ? (
-        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
+        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onPickPicture={onPickPicture} uploading={uploading} uploadError={uploadError} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
       ) : (
         <DrawPanel
           color={penColor}
