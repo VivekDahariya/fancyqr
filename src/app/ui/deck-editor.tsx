@@ -6,13 +6,14 @@ import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/confi
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
 import { canAddPicture, newPicture } from "../../lib/deck/media-elements.ts";
-import { uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
+import { PICTURE_ACCEPT, uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
+import { uploadPictures } from "../../lib/media/client-batch.ts";
 import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
 import { elementToRatio } from "../../lib/deck/ratio.ts";
 import { aspectOf } from "../../lib/deck/stage.ts";
-import { TEMPLATES, buildTemplate, type TemplateId } from "../../lib/deck/templates.ts";
+import { TEMPLATES, buildTemplate, buildTemplatePreview, type Template, type TemplateId } from "../../lib/deck/templates.ts";
 import type { Background, Deck, DeckElement } from "../../lib/deck/types.ts";
 import { addSlideEverywhere, editEverywhere, removeSlideEverywhere, switchRatio, type Variants } from "../../lib/deck/variants.ts";
 import styles from "./deck-editor.module.css";
@@ -67,15 +68,21 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   // Why the deck cannot be saved yet (an empty text box, nothing on any slide, ...). Null when it can.
   const problem = useMemo(() => (deck ? deckProblem(deck) : null), [deck]);
 
-  // One preview deck per available template, built once so their ids stay put.
+  // One preview deck per template, built once so their ids stay put. Photo templates show stand-ins for the pictures.
   const [previews] = useState(() => {
     const out: Partial<Record<TemplateId, Deck>> = {};
     for (const t of TEMPLATES) {
-      const d = t.available ? buildTemplate(t.id) : null;
+      const d = buildTemplatePreview(t.id);
       if (d) out[t.id] = d;
     }
     return out;
   });
+
+  // A photo template first asks for its pictures; the deck is built once they are uploaded.
+  const [starting, setStarting] = useState<TemplateId | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const startInput = useRef<HTMLInputElement>(null);
+  const startFor = useRef<Template | null>(null);
 
   // The form is submitted by hand on purpose. React resets a form once a form action finishes, which
   // would clear the checkbox (and anything else not re-rendered) when the server answers with an
@@ -87,14 +94,45 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     startTransition(() => formAction(data));
   }
 
-  function pick(id: TemplateId) {
-    const d = buildTemplate(id);
-    if (!d) return;
+  function begin(d: Deck) {
     setDeck(d);
     setVariants({});
     setCurrent(0);
     setSelectedId(null);
     setPending(null);
+  }
+
+  function chooseTemplate(t: Template) {
+    if (t.photos === 0) {
+      const d = buildTemplate(t.id);
+      if (d) begin(d);
+      return;
+    }
+    const input = startInput.current;
+    if (!input) return;
+    startFor.current = t;
+    input.multiple = t.photos > 1;
+    input.click();
+  }
+
+  async function onStartFiles(files: File[]) {
+    const t = startFor.current;
+    startFor.current = null;
+    if (!t || files.length === 0) return;
+    setStartError(null);
+    setStarting(t.id);
+    const r = await uploadPictures(files, t.photos);
+    setStarting(null);
+    if (!r.ok) {
+      setStartError(r.error);
+      return;
+    }
+    const d = buildTemplate(t.id, r.value);
+    if (!d) {
+      setStartError("That layout could not be started. Please try again.");
+      return;
+    }
+    begin(d);
   }
 
   useEffect(() => {
@@ -113,17 +151,38 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
               return (
                 <li key={t.id} className={styles.card}>
                   <div className={styles.thumb} aria-hidden="true" style={{ "--ar": 1 } as CSSProperties}>
-                    {preview ? <SlideCanvas deck={preview} slide={preview.slides[0]} /> : <span className={styles.soon}>Photo</span>}
+                    {preview ? <SlideCanvas deck={preview} slide={preview.slides[0]} /> : null}
                   </div>
                   <strong>{t.name}</strong>
                   <span className={styles.hint}>{t.description}</span>
-                  <button type="button" disabled={!t.available} onClick={() => pick(t.id)} aria-label={t.available ? `Use ${t.name}` : `${t.name} (available once photo upload is added)`}>
-                    {t.available ? "Use this" : "Coming with photo upload"}
+                  <button
+                    type="button"
+                    disabled={starting !== null}
+                    onClick={() => chooseTemplate(t)}
+                    aria-label={t.photos === 0 ? `Use ${t.name}` : `Choose photos for ${t.name}`}
+                  >
+                    {starting === t.id ? "Uploading..." : t.photos === 0 ? "Use this" : t.photos === 1 ? "Choose photo" : `Choose ${t.photos} photos`}
                   </button>
                 </li>
               );
             })}
           </ul>
+          <input
+            ref={startInput}
+            type="file"
+            accept={PICTURE_ACCEPT}
+            hidden
+            aria-label="Choose your photos"
+            data-testid="start-files"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = ""; // so choosing the same files again still counts
+              void onStartFiles(files);
+            }}
+          />
+          {starting !== null ? <p role="status" className={styles.hint}>Uploading your photos...</p> : null}
+          {startError ? <p role="alert" className={styles.problem} data-testid="start-error">{startError}</p> : null}
+          <p className={styles.hint}>Photos: JPEG, PNG or WebP, up to 5 MB each. Camera and location details are removed.</p>
         </section>
       </div>
     );
