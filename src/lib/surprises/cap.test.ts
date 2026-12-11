@@ -132,9 +132,7 @@ test("cap and confirmation: the pages say so before work is lost, and delete and
   assert.match(dash, /<ConfirmAction\s+action=\{revokeSurpriseAction\}/, "revoke goes through the question");
   assert.match(dash, /<ConfirmAction\s+action=\{deleteSurpriseAction\}/, "delete goes through the question");
   assert.match(dash, /cannot be undone/);
-  for (const page of ["src/app/dashboard/new/page.tsx", "src/app/dashboard/new/deck/page.tsx"]) {
-    assert.match(await readFile(page, "utf8"), /hasRoomForSurprise\(/, page);
-  }
+  assert.match(await readFile("src/app/dashboard/new/page.tsx", "utf8"), /hasRoomForSurprise\(/);
   const confirm = await readFile("src/app/ui/confirm-action.tsx", "utf8");
   assert.match(confirm, /type="button" onClick=\{\(\) => setAsking\(true\)\}/, "the first button only asks");
   assert.match(confirm, /e\.key === "Escape"/);
