@@ -1,12 +1,32 @@
+/* Colors and shapes used by the pages around the editor. Light by default, dark when the device is set to dark. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf8f5;
+  --foreground: #1b1722;
+  --muted: #5f586b;
+  --surface: #ffffff;
+  --line: #e2dce9;
+  --accent: #6a35e8;
+  --accent-fg: #ffffff;
+  --accent-soft: #efe9ff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --radius: 0.75rem;
+  --shadow: 0 1px 2px rgb(27 23 34 / 0.06), 0 6px 18px rgb(27 23 34 / 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #100e14;
+    --foreground: #f2eff7;
+    --muted: #b0a9bd;
+    --surface: #1a1720;
+    --line: #2f2a39;
+    --accent: #a58bff;
+    --accent-fg: #14091f;
+    --accent-soft: #2a2142;
+    --danger: #ff9188;
+    --danger-soft: #3a1a18;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
   }
 }
 
@@ -26,7 +46,8 @@ body {
   flex-direction: column;
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -45,5 +66,207 @@ a {
 @media (prefers-color-scheme: dark) {
   html {
     color-scheme: dark;
+  }
+}
+
+/* ---- Page frame: every page puts its content in <main className="fq-page"> ---- */
+
+.fq-page {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+  flex: 1;
+}
+
+.fq-page-wide {
+  width: min(100%, 90rem);
+}
+
+.fq-page-narrow {
+  width: min(100%, 28rem);
+}
+
+.fq-page h1 {
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.75rem;
+}
+
+.fq-page h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.fq-page p {
+  margin-bottom: 0.75rem;
+}
+
+.fq-muted {
+  color: var(--muted);
+}
+
+/* "Back to ..." links under a page title */
+.fq-back {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.95rem;
+  padding-block: 0.25rem;
+}
+
+.fq-back::before {
+  content: "\2190\00a0";
+}
+
+.fq-back:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+/* Text links inside paragraphs */
+.fq-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.fq-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ---- Buttons: use on <button> and on links ---- */
+
+.fq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: center;
+}
+
+.fq-btn:hover {
+  border-color: var(--accent);
+}
+
+.fq-btn:disabled,
+.fq-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fq-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.fq-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.fq-btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.fq-btn-quiet:hover {
+  color: var(--foreground);
+  border-color: var(--line);
+}
+
+.fq-btn-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+.fq-btn-danger:hover {
+  background: var(--danger-soft);
+}
+
+.fq-btn-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.fq-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ---- Forms ---- */
+
+.fq-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.fq-field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.fq-field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.fq-field input:hover {
+  border-color: var(--muted);
+}
+
+.fq-error {
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.95rem;
+}
+
+/* ---- Cards ---- */
+
+.fq-card {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 0.25rem);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* One clear focus ring for keyboard users, on everything the pages above use */
+.fq-btn:focus-visible,
+.fq-link:focus-visible,
+.fq-back:focus-visible,
+.fq-field input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
   }
 }

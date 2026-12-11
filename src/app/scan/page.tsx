@@ -9,10 +9,10 @@ export const metadata = {
 
 export default function ScanPage() {
   return (
-    <main>
+    <main id="main" className="fq-page">
       <h1>Scan a QR</h1>
       <p>
-        <Link href="/">Back to home</Link>
+        <Link className="fq-back" href="/">Back to home</Link>
       </p>
       <QrScanner />
     </main>

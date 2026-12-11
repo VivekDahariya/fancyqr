@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction, signupAction, type FormState } from "../actions/auth.ts";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -11,9 +11,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     undefined,
   );
 
+  // The email is kept in state so it survives the form reset that follows a failed attempt; the password never is.
+  const [email, setEmail] = useState("");
+
   return (
-    <form action={formAction}>
-      <div>
+    <form action={formAction} className="fq-card">
+      <div className="fq-field">
         <label htmlFor="email">Email</label>
         <input
           id="email"
@@ -22,9 +25,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           autoComplete="email"
           required
           maxLength={254}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
         />
       </div>
-      <div>
+      <div className="fq-field">
         <label htmlFor="password">Password</label>
         <input
           id="password"
@@ -36,18 +41,26 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           maxLength={isSignup ? 128 : 1024}
         />
       </div>
-      {state?.error ? <p role="alert">{state.error}</p> : null}
-      <button type="submit" disabled={pending}>
+      {state?.error ? (
+        <p role="alert" className="fq-error">
+          {state.error}
+        </p>
+      ) : null}
+      <button type="submit" disabled={pending} className="fq-btn fq-btn-primary" style={{ width: "100%" }}>
         {pending ? "Please wait..." : isSignup ? "Create account" : "Log in"}
       </button>
-      <p>
+      <p className="fq-muted" style={{ marginTop: "1rem", marginBottom: 0, textAlign: "center" }}>
         {isSignup ? (
           <>
-            Already have an account? <Link href="/login">Log in</Link>
+            Already have an account? <Link href="/login" className="fq-link">
+              Log in
+            </Link>
           </>
         ) : (
           <>
-            New here? <Link href="/signup">Create an account</Link>
+            New here? <Link href="/signup" className="fq-link">
+              Create an account
+            </Link>
           </>
         )}
       </p>

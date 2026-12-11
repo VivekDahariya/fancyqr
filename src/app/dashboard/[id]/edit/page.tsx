@@ -16,10 +16,10 @@ export const metadata = {
 
 export default function EditSurprisePage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main>
+    <main id="main" className="fq-page fq-page-wide">
       <h1>Edit surprise</h1>
       <p>
-        <Link href="/dashboard">Back to dashboard</Link>
+        <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
       </p>
       {/* Reading the cookie and the route params both happen inside this boundary. */}
       <Suspense fallback={<p>Loading...</p>}>

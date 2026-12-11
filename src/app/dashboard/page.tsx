@@ -6,7 +6,6 @@ import { getCurrentUser } from "../../lib/auth/current-user.ts";
 import { getStorageUsage } from "../../lib/media/usage-query.ts";
 import { MAX_SURPRISES_PER_USER, MSG_TOO_MANY_SURPRISES } from "../../lib/surprises/cap.ts";
 import { listOwnedSurprises } from "../../lib/surprises/service.ts";
-import { logoutAction } from "../actions/auth.ts";
 import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises.ts";
 import { AutoRefresh } from "../ui/auto-refresh.tsx";
 import { ConfirmAction } from "../ui/confirm-action.tsx";
@@ -16,7 +15,7 @@ export const metadata = { title: "Dashboard - FancyQR" };
 
 export default function DashboardPage() {
   return (
-    <main>
+    <main id="main" className="fq-page">
       <h1>Dashboard</h1>
       {/* The cookie read happens inside this boundary so the shell can still prerender. */}
       <Suspense fallback={<p>Loading...</p>}>
@@ -43,9 +42,6 @@ async function DashboardContent() {
       <AutoRefresh intervalMs={5000} />
       <p>Signed in as {user.email}</p>
       <StorageMeter usage={storage} />
-      <form action={logoutAction}>
-        <button type="submit">Log out</button>
-      </form>
       {surprises.length >= MAX_SURPRISES_PER_USER ? (
         <p data-testid="surprise-cap">{MSG_TOO_MANY_SURPRISES}</p>
       ) : (
