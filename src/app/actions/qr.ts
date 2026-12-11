@@ -5,13 +5,15 @@ import { getDb } from "../../db/index.ts";
 import { getCurrentUser } from "../../lib/auth/current-user.ts";
 import { checkDrawingCheckAllowed } from "../../lib/auth/limits.ts";
 import { MSG_NOT_FOUND, isDrawingTaken, setSurpriseDrawing } from "../../lib/surprises/drawing.ts";
+import { replaceSurpriseQr } from "../../lib/surprises/qr-replace.ts";
 
 export type CheckDrawingResult =
   | { status: "free" }
   | { status: "taken" }
   | { status: "error"; message: string };
 
-export type SaveDrawingState = { error?: string } | undefined;
+/** done: the QR was replaced; the browser then loads the QR page fresh (see DrawingBoard). */
+export type SaveDrawingState = { error?: string; done?: boolean } | undefined;
 
 // The owner always comes from the session, never from the submitted form.
 
@@ -43,4 +45,20 @@ export async function saveDrawingAction(
   const result = await setSurpriseDrawing(await getDb(), user.id, id, formData.get("drawing"));
   if (!result.ok) return { error: result.error };
   redirect(`/dashboard/${encodeURIComponent(id)}/qr`); // redirect() throws internally, so it must stay outside any try/catch
+}
+
+// Gives the surprise a NEW QR (new secret and new drawing). The old image stops working at once.
+export async function replaceQrAction(
+  _prev: SaveDrawingState,
+  formData: FormData,
+): Promise<SaveDrawingState> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const id = readId(formData);
+  if (!id) return { error: MSG_NOT_FOUND };
+  const result = await replaceSurpriseQr(await getDb(), user.id, id, formData.get("drawing"));
+  if (!result.ok) return { error: result.error };
+  // No redirect() here on purpose: the QR page is already on screen showing the OLD QR, and a soft redirect to the same
+  // address left that old QR beside the new one. The browser loads the page again from scratch instead.
+  return { done: true };
 }

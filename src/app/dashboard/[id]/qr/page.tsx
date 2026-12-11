@@ -6,6 +6,7 @@ import { getCurrentUser } from "../../../../lib/auth/current-user.ts";
 import { getOwnedQr } from "../../../../lib/surprises/owned-qr.ts";
 import { DrawingBoard } from "../../../ui/drawing-board.tsx";
 import { QrExport } from "../../../ui/qr-export.tsx";
+import { ReplaceQr } from "../../../ui/replace-qr.tsx";
 
 export const metadata = {
   title: "Your QR - FancyQR",
@@ -41,7 +42,17 @@ async function QrContent({ params }: { params: Promise<{ id: string }> }) {
       {qr.drawing === null ? (
         <DrawingBoard surpriseId={qr.id} />
       ) : (
-        <QrExport drawing={qr.drawing} token={qr.shareToken} />
+        <>
+          <QrExport key={qr.shareToken} drawing={qr.drawing} token={qr.shareToken} />
+          <p>
+            <Link href={`/dashboard/${qr.id}/edit`} prefetch={false}>
+              Edit this surprise
+            </Link>{" "}
+            (the QR stays the same)
+          </p>
+          {/* Keyed by the secret: once the QR is replaced the screen starts closed again, on the new QR. */}
+          <ReplaceQr key={qr.shareToken} surpriseId={qr.id} />
+        </>
       )}
     </>
   );

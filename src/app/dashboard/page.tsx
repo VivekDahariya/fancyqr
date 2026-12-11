@@ -63,6 +63,9 @@ async function DashboardContent() {
               <br />
               <Link href={`/dashboard/${s.id}/qr`} prefetch={false}>
                 QR image
+              </Link>{" "}
+              <Link href={`/dashboard/${s.id}/edit`} prefetch={false}>
+                Edit
               </Link>
               {!s.revoked ? (
                 <form action={revokeSurpriseAction}>

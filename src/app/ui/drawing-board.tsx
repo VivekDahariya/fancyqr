@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { checkDrawingAction, saveDrawingAction, type SaveDrawingState } from "../actions/qr.ts";
+import { checkDrawingAction, replaceQrAction, saveDrawingAction, type SaveDrawingState } from "../actions/qr.ts";
 import { drawingToString } from "../../lib/pixelqr/codec.ts";
 import { DRAWING_CELLS, DRAWING_SIZE } from "../../lib/pixelqr/layout.ts";
 import { PALETTE } from "../../lib/pixelqr/palette.ts";
@@ -81,7 +81,8 @@ function floodFill(prev: Uint8Array, startX: number, startY: number, color: numb
   return next;
 }
 
-export function DrawingBoard({ surpriseId }: { surpriseId: string }) {
+/** "first": the surprise has no QR yet. "replace": it has one, and a new one takes its place (the old image stops working). */
+export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: string; mode?: "first" | "replace" }) {
   const [cells, setCells] = useState<Uint8Array>(() => new Uint8Array(DRAWING_CELLS));
   const [history, setHistory] = useState<Uint8Array[]>([]);
   const [color, setColor] = useState(1); // black
@@ -90,8 +91,10 @@ export function DrawingBoard({ surpriseId }: { surpriseId: string }) {
   const [check, setCheck] = useState<Check | null>(null);
   // The drawing text of the last save attempt, so its error disappears once the drawing changes.
   const [submittedText, setSubmittedText] = useState<string | null>(null);
+  // Replacing asks "are you sure?" first; changing the drawing afterwards cancels that question.
+  const [confirmedFor, setConfirmedFor] = useState<string | null>(null);
   const [saveState, saveAction, saving] = useActionState<SaveDrawingState, FormData>(
-    saveDrawingAction,
+    mode === "replace" ? replaceQrAction : saveDrawingAction,
     undefined,
   );
 
@@ -103,6 +106,12 @@ export function DrawingBoard({ surpriseId }: { surpriseId: string }) {
   const text = drawing.ok ? drawing.value : "";
   const shownCheck = check && check.for === text ? check : null;
   const saveError = saveState?.error && submittedText === text ? saveState.error : null;
+  const confirming = mode === "replace" && confirmedFor === text;
+  const replaced = saveState?.done === true;
+  // A replaced QR is shown by loading its page from scratch, so the old QR cannot stay on screen next to the new one.
+  useEffect(() => {
+    if (replaced) window.location.assign(new URL(`/dashboard/${encodeURIComponent(surpriseId)}/qr`, window.location.origin).href);
+  }, [replaced, surpriseId]);
 
   // Paint the cells onto the 64 x 64 canvas, which CSS scales up without smoothing.
   useEffect(() => {
@@ -273,11 +282,38 @@ export function DrawingBoard({ surpriseId }: { surpriseId: string }) {
       >
         <input type="hidden" name="id" value={surpriseId} />
         <input type="hidden" name="drawing" value={text} />
-        <p>Saving makes this drawing the QR for this surprise.</p>
-        {saveError ? <p role="alert">{saveError}</p> : null}
-        <button type="submit" disabled={saving || text === ""}>
-          {saving ? "Saving..." : "Save this drawing as my QR"}
-        </button>
+        {mode === "replace" ? (
+          <>
+            <p>Saving makes this drawing the NEW QR for this surprise.</p>
+            {saveError ? <p role="alert">{saveError}</p> : null}
+            {confirming ? (
+              <div role="group" aria-label="Confirm replacing the QR">
+                <p>
+                  Replace the QR? The old QR image stops working at once, and the views and devices used so far start
+                  again.
+                </p>
+                <button type="submit" disabled={saving || replaced}>
+                  {saving || replaced ? "Replacing..." : "Yes, replace my QR"}
+                </button>{" "}
+                <button type="button" disabled={saving || replaced} onClick={() => setConfirmedFor(null)}>
+                  Keep my old QR
+                </button>
+              </div>
+            ) : (
+              <button type="button" disabled={saving || text === ""} onClick={() => setConfirmedFor(text)}>
+                Use this drawing as my new QR
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <p>Saving makes this drawing the QR for this surprise.</p>
+            {saveError ? <p role="alert">{saveError}</p> : null}
+            <button type="submit" disabled={saving || text === ""}>
+              {saving ? "Saving..." : "Save this drawing as my QR"}
+            </button>
+          </>
+        )}
       </form>
     </div>
   );

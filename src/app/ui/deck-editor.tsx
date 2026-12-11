@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
+import { createDeckSurpriseAction, updateDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
 import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
@@ -30,6 +30,19 @@ import { StorageMeter } from "./storage-meter.tsx";
 
 export type DeckEditorLimits = { titleMax: number; maxScans: number; maxViewers: number };
 
+/** A surprise that is being edited: the editor opens on its slides and saves over it, keeping its QR. */
+export type ExistingSurprise = {
+  id: string;
+  title: string;
+  maxScans: number;
+  maxScansPerDevice: number;
+  maxViewers: number;
+  allowDownload: boolean;
+  scansUsed: number;
+  viewersUsed: number;
+  deck: Deck;
+};
+
 /** Where the editor loads its own uploaded pictures from: the maker is logged in, so the file is theirs to see. */
 const editorMediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
 
@@ -43,10 +56,10 @@ function placeElement(deck: Deck, variants: Variants, slideIndex: number, el: De
   return editEverywhere(deck, variants, (d) => addElement(d, slideIndex, d.ratio === from ? el : elementToRatio(el, from, d.ratio)));
 }
 
-export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; storage: StorageUsage }) {
-  const [state, formAction, submitting] = useActionState<DeckFormState, FormData>(createDeckSurpriseAction, undefined);
+export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLimits; storage: StorageUsage; existing?: ExistingSurprise }) {
+  const [state, formAction, submitting] = useActionState<DeckFormState, FormData>(existing ? updateDeckSurpriseAction : createDeckSurpriseAction, undefined);
 
-  const [deck, setDeck] = useState<Deck | null>(null);
+  const [deck, setDeck] = useState<Deck | null>(existing?.deck ?? null);
   const [current, setCurrent] = useState(0);
   // The deck as it was in each slide shape already visited, so switching back is exact (see variants.ts).
   const [variants, setVariants] = useState<Variants>({});
@@ -69,11 +82,12 @@ export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; stor
   const latest = useRef<{ deck: Deck | null; variants: Variants; current: number }>({ deck: null, variants: {}, current: 0 });
 
   // Plain controlled fields: they keep what was typed when the server sends an error back.
-  const [title, setTitle] = useState("");
-  const [maxScans, setMaxScans] = useState("10");
-  const [maxScansPerDevice, setMaxScansPerDevice] = useState("3");
-  const [maxViewers, setMaxViewers] = useState("3");
-  const [allowDownload, setAllowDownload] = useState(false);
+  // When editing, the limits start as they are saved now: the maker is asked again, never silently kept.
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [maxScans, setMaxScans] = useState(String(existing?.maxScans ?? 10));
+  const [maxScansPerDevice, setMaxScansPerDevice] = useState(String(existing?.maxScansPerDevice ?? 3));
+  const [maxViewers, setMaxViewers] = useState(String(existing?.maxViewers ?? 3));
+  const [allowDownload, setAllowDownload] = useState(existing?.allowDownload ?? false);
 
   // Why the deck cannot be saved yet (an empty text box, nothing on any slide, ...). Null when it can.
   const problem = useMemo(() => (deck ? deckProblem(deck) : null), [deck]);
@@ -428,6 +442,7 @@ export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; stor
   return (
     <form onSubmit={onSubmit} className={styles.editor}>
       <input type="hidden" name="deck" value={JSON.stringify(deck)} />
+      {existing ? <input type="hidden" name="id" value={existing.id} /> : null}
 
       <div className={styles.field}>
         <label htmlFor="title">Name (only you see this, on your dashboard)</label>
@@ -502,7 +517,7 @@ export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; stor
               Remove slide {current + 1}
             </button>
           )}
-          {pending === "reset" ? (
+          {existing ? null : pending === "reset" ? (
             <span role="group" aria-label="Confirm starting over">
               Start over and lose your slides?{" "}
               <button
@@ -579,9 +594,14 @@ export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; stor
           {problem}
         </p>
       ) : null}
+      {existing ? (
+        <p className={styles.hint} data-testid="edit-reset-notice">
+          Saving starts the count again: the {existing.scansUsed} {existing.scansUsed === 1 ? "view" : "views"} used and the {existing.viewersUsed} {existing.viewersUsed === 1 ? "device" : "devices"} seen so far are cleared, so people can open it again within the limits above. The QR stays the same.
+        </p>
+      ) : null}
       {state?.error ? <p role="alert">{state.error}</p> : null}
       <button type="submit" disabled={submitting || problem !== null}>
-        {submitting ? "Creating..." : "Create surprise"}
+        {existing ? (submitting ? "Saving..." : "Save changes") : submitting ? "Creating..." : "Create surprise"}
       </button>
       </fieldset>
     </form>
