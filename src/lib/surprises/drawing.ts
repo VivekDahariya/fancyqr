@@ -30,7 +30,7 @@ export function drawingDigest(drawing: string): string {
 }
 
 // Walks the error and its causes (drizzle wraps driver errors) looking for the unique-index failure.
-function isDigestConflict(err: unknown): boolean {
+export function isDigestConflict(err: unknown): boolean {
   let e: unknown = err;
   for (let depth = 0; depth < 5 && e; depth++) {
     const msg = e instanceof Error ? e.message : String(e);
