@@ -4,10 +4,12 @@ import { Suspense } from "react";
 import { getDb } from "../../db/index.ts";
 import { getCurrentUser } from "../../lib/auth/current-user.ts";
 import { getStorageUsage } from "../../lib/media/usage-query.ts";
+import { MAX_SURPRISES_PER_USER, MSG_TOO_MANY_SURPRISES } from "../../lib/surprises/cap.ts";
 import { listOwnedSurprises } from "../../lib/surprises/service.ts";
 import { logoutAction } from "../actions/auth.ts";
 import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises.ts";
 import { AutoRefresh } from "../ui/auto-refresh.tsx";
+import { ConfirmAction } from "../ui/confirm-action.tsx";
 import { StorageMeter } from "../ui/storage-meter.tsx";
 
 export const metadata = { title: "Dashboard - FancyQR" };
@@ -44,10 +46,17 @@ async function DashboardContent() {
       <form action={logoutAction}>
         <button type="submit">Log out</button>
       </form>
-      <p>
-        <Link href="/dashboard/new">Create a surprise</Link>
-      </p>
+      {surprises.length >= MAX_SURPRISES_PER_USER ? (
+        <p data-testid="surprise-cap">{MSG_TOO_MANY_SURPRISES}</p>
+      ) : (
+        <p>
+          <Link href="/dashboard/new">Create a surprise</Link>
+        </p>
+      )}
       <h2>Your surprises</h2>
+      <p data-testid="surprise-count">
+        {surprises.length} of {MAX_SURPRISES_PER_USER} surprises
+      </p>
       {surprises.length === 0 ? (
         <p>You have not created any surprises yet.</p>
       ) : (
@@ -68,15 +77,21 @@ async function DashboardContent() {
                 Edit
               </Link>
               {!s.revoked ? (
-                <form action={revokeSurpriseAction}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <button type="submit">Revoke</button>
-                </form>
+                <ConfirmAction
+                  action={revokeSurpriseAction}
+                  id={s.id}
+                  label="Revoke"
+                  confirmLabel="Yes, revoke it"
+                  question={`Revoke "${s.title}"? Nobody will be able to open it any more, and this cannot be undone.`}
+                />
               ) : null}
-              <form action={deleteSurpriseAction}>
-                <input type="hidden" name="id" value={s.id} />
-                <button type="submit">Delete</button>
-              </form>
+              <ConfirmAction
+                action={deleteSurpriseAction}
+                id={s.id}
+                label="Delete"
+                confirmLabel="Yes, delete it"
+                question={`Delete "${s.title}"? Its QR stops working for good and its pictures and videos are deleted. This cannot be undone.`}
+              />
             </li>
           ))}
         </ul>

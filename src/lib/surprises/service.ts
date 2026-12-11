@@ -3,6 +3,7 @@ import type { Db } from "../../db/client.ts";
 import { surprises, viewers } from "../../db/schema.ts";
 import { hashToken, isShareToken, newId, newShareToken } from "../auth/tokens.ts";
 import type { Result } from "../auth/validation.ts";
+import { CAP_SQL, MSG_TOO_MANY_SURPRISES, capArgs } from "./cap.ts";
 import { parseNewSurprise } from "./validation.ts";
 
 // ---------- owner side: every query is scoped to owner_id ----------
@@ -33,18 +34,25 @@ export async function createSurprise(
   if (!parsed.ok) return parsed;
   const id = newId();
   const shareToken = newShareToken();
-  await db.insert(surprises).values({
-    id,
-    ownerId,
-    title: parsed.value.title,
-    textBody: parsed.value.textBody,
-    mediaKind: "none",
-    shareToken,
-    maxScans: parsed.value.maxScans,
-    maxViewers: parsed.value.maxViewers,
-    maxScansPerDevice: parsed.value.maxScansPerDevice,
-    allowDownload: parsed.value.allowDownload,
+  // Only if this owner has room: the check is part of the insert, so simultaneous creations cannot both pass.
+  const r = await db.$client.execute({
+    sql: `INSERT INTO surprises
+            (id, owner_id, title, text_body, media_kind, share_token, max_scans, max_viewers, max_scans_per_device, allow_download)
+          SELECT ?, ?, ?, ?, 'none', ?, ?, ?, ?, ? WHERE ${CAP_SQL}`,
+    args: [
+      id,
+      ownerId,
+      parsed.value.title,
+      parsed.value.textBody,
+      shareToken,
+      parsed.value.maxScans,
+      parsed.value.maxViewers,
+      parsed.value.maxScansPerDevice,
+      parsed.value.allowDownload ? 1 : 0,
+      ...capArgs(ownerId),
+    ],
   });
+  if (r.rowsAffected !== 1) return { ok: false, error: MSG_TOO_MANY_SURPRISES };
   return { ok: true, value: { id, shareToken } };
 }
 

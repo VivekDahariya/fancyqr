@@ -1,5 +1,4 @@
 import type { Db } from "../../db/client.ts";
-import { surprises } from "../../db/schema.ts";
 import { newId, newShareToken } from "../auth/tokens.ts";
 import { countElements } from "../deck/edit.ts";
 import { MSG_EMPTY_DECK } from "../deck/elements.ts";
@@ -7,6 +6,7 @@ import type { Deck } from "../deck/types.ts";
 import { mediaRefs, parseDeckJson } from "../deck/validate.ts";
 import { MSG_MEDIA_MISSING } from "../media/messages.ts";
 import { fail, ok, type Result } from "../pixelqr/result.ts";
+import { CAP_SQL, MSG_TOO_MANY_SURPRISES, capArgs, hasRoomForSurprise } from "./cap.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "./validation.ts";
 
 // Creating a surprise from the slide editor. Everything arrives from the browser, so every field is
@@ -84,20 +84,26 @@ export async function createDeckSurprise(
   const imageIds = [...new Set(refs.imageIds)];
   const videoIds = [...new Set(refs.videoIds)];
 
+  // The insert itself says "only if this owner has room" (CAP_SQL), so two creations at once cannot both pass.
+  const insertFields = [
+    id,
+    ownerId,
+    parsed.value.title,
+    JSON.stringify(parsed.value.deck),
+    shareToken,
+    parsed.value.maxScans,
+    parsed.value.maxViewers,
+    parsed.value.maxScansPerDevice,
+    parsed.value.allowDownload ? 1 : 0,
+  ];
+  const insertSql = `INSERT INTO surprises
+                (id, owner_id, title, text_body, content, media_kind, share_token,
+                 max_scans, max_viewers, max_scans_per_device, allow_download)
+              SELECT ?, ?, ?, NULL, ?, 'none', ?, ?, ?, ?, ?`;
+
   if (imageIds.length === 0 && videoIds.length === 0) {
-    await db.insert(surprises).values({
-      id,
-      ownerId,
-      title: parsed.value.title,
-      textBody: null,
-      content: JSON.stringify(parsed.value.deck),
-      mediaKind: "none",
-      shareToken,
-      maxScans: parsed.value.maxScans,
-      maxViewers: parsed.value.maxViewers,
-      maxScansPerDevice: parsed.value.maxScansPerDevice,
-      allowDownload: parsed.value.allowDownload,
-    });
+    const r = await db.$client.execute({ sql: `${insertSql} WHERE ${CAP_SQL}`, args: [...insertFields, ...capArgs(ownerId)] });
+    if (r.rowsAffected !== 1) return fail(MSG_TOO_MANY_SURPRISES);
     return ok({ id, shareToken });
   }
 
@@ -114,23 +120,8 @@ export async function createDeckSurprise(
     [
       // 1. The surprise, only if every file it uses is this owner's, unclaimed and of the right kind.
       {
-        sql: `INSERT INTO surprises
-                (id, owner_id, title, text_body, content, media_kind, share_token,
-                 max_scans, max_viewers, max_scans_per_device, allow_download)
-              SELECT ?, ?, ?, NULL, ?, 'none', ?, ?, ?, ?, ?
-              WHERE ${claimable}`,
-        args: [
-          id,
-          ownerId,
-          parsed.value.title,
-          JSON.stringify(parsed.value.deck),
-          shareToken,
-          parsed.value.maxScans,
-          parsed.value.maxViewers,
-          parsed.value.maxScansPerDevice,
-          parsed.value.allowDownload ? 1 : 0,
-          ...claimableArgs,
-        ],
+        sql: `${insertSql} WHERE ${claimable} AND ${CAP_SQL}`,
+        args: [...insertFields, ...claimableArgs, ...capArgs(ownerId)],
       },
       // 2. Claim the files for it - only if step 1 really inserted the surprise.
       {
@@ -143,6 +134,9 @@ export async function createDeckSurprise(
     "write",
   );
 
-  if (results[0].rowsAffected !== 1 || results[1].rowsAffected !== allIds.length) return fail(MSG_MEDIA_MISSING);
+  if (results[0].rowsAffected !== 1 || results[1].rowsAffected !== allIds.length) {
+    // Either a file could not be claimed or the owner is at the cap; the second is what the owner can act on.
+    return fail((await hasRoomForSurprise(db, ownerId)) ? MSG_MEDIA_MISSING : MSG_TOO_MANY_SURPRISES);
+  }
   return ok({ id, shareToken });
 }

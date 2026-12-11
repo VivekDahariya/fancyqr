@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "../../../../db/index.ts";
 import { getCurrentUser } from "../../../../lib/auth/current-user.ts";
 import { getStorageUsage } from "../../../../lib/media/usage-query.ts";
+import { MSG_TOO_MANY_SURPRISES, hasRoomForSurprise } from "../../../../lib/surprises/cap.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "../../../../lib/surprises/validation.ts";
 import { DeckEditor } from "../../../ui/deck-editor.tsx";
 
@@ -27,6 +28,9 @@ export default function NewDeckSurprisePage() {
 async function NewDeckContent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const storage = await getStorageUsage(await getDb(), user.id);
+  const db = await getDb();
+  // Said before anything is designed, so nobody builds a surprise they cannot save. The save checks it again.
+  if (!(await hasRoomForSurprise(db, user.id))) return <p data-testid="surprise-cap">{MSG_TOO_MANY_SURPRISES}</p>;
+  const storage = await getStorageUsage(db, user.id);
   return <DeckEditor limits={{ titleMax: TITLE_MAX, maxScans: MAX_SCANS_LIMIT, maxViewers: MAX_VIEWERS_LIMIT }} storage={storage} />;
 }

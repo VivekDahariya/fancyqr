@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { getDb } from "../../../db/index.ts";
 import { getCurrentUser } from "../../../lib/auth/current-user.ts";
+import { MSG_TOO_MANY_SURPRISES, hasRoomForSurprise } from "../../../lib/surprises/cap.ts";
 import {
   MAX_SCANS_LIMIT,
   MAX_VIEWERS_LIMIT,
@@ -33,6 +35,7 @@ export default function NewSurprisePage() {
 async function NewSurpriseContent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (!(await hasRoomForSurprise(await getDb(), user.id))) return <p data-testid="surprise-cap">{MSG_TOO_MANY_SURPRISES}</p>;
   return (
     <CreateSurpriseForm
       limits={{
