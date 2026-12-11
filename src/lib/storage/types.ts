@@ -3,6 +3,9 @@
  * swapped for a hosted bucket at deploy time without touching the code that uses it.
  * Keys are chosen by the server (never by a user) and must match KEY_PATTERN.
  */
+/** Where and how a browser may send one file straight to storage, without passing through this server. */
+export type UploadTarget = { url: string; method: "PUT"; headers: Record<string, string> };
+
 export interface Storage {
   /** Stores (or replaces) the whole file. All-or-nothing: a failed write leaves no partial file. */
   put(key: string, data: Uint8Array): Promise<void>;
@@ -15,6 +18,11 @@ export interface Storage {
   read(key: string, range?: { start: number; end: number }): Promise<ReadableStream<Uint8Array> | null>;
   /** Deletes the file. Deleting a file that is not there is not an error. */
   remove(key: string): Promise<void>;
+  /**
+   * Only on storage a browser can reach. A short-lived address that accepts exactly ONE kind of request: a PUT of
+   * exactly `size` bytes with exactly this content type, to exactly this key. Anything else is refused by storage.
+   */
+  presignUpload?(key: string, options: { size: number; contentType: string; expiresSec: number }): Promise<UploadTarget>;
 }
 
 /** Letters, digits, dot, dash and underscore; never starts with a dot, so no "..", no hidden files. */
