@@ -4,6 +4,7 @@ import { useState } from "react";
 import { openByQrAction, type OpenedSurprise } from "../actions/scan.ts";
 import { partsFromPhoto } from "../../lib/pixelqr/codec.ts";
 import { fitWithin } from "../../lib/pixelqr/fit.ts";
+import { CameraScanner } from "./camera-scanner.tsx";
 import { DeckViewer } from "./deck-viewer.tsx";
 
 // Big photos are shrunk before they are read into memory. A QR cell stays far above the decoder's
@@ -12,6 +13,7 @@ const MAX_PIXELS = 16_000_000;
 
 type Phase =
   | { kind: "idle" }
+  | { kind: "camera" }
   | { kind: "reading" }
   | { kind: "opening" }
   | { kind: "error"; message: string }
@@ -55,6 +57,10 @@ export function QrScanner() {
       return;
     }
 
+    await openSurprise(token, drawing);
+  }
+
+  async function openSurprise(token: string, drawing: string) {
     setPhase({ kind: "opening" });
     try {
       const result = await openByQrAction(token, drawing);
@@ -85,11 +91,25 @@ export function QrScanner() {
     );
   }
 
+  if (phase.kind === "camera") {
+    return (
+      <CameraScanner
+        onFound={(token, drawing) => void openSurprise(token, drawing)}
+        onClose={() => setPhase({ kind: "idle" })}
+      />
+    );
+  }
+
   return (
     <div>
       <p>
-        Choose the QR image you were sent. Opening a surprise uses one of its limited views.
-        The image is read inside your browser; only the secret code in it is sent to the server.
+        Scan the QR with your camera, or choose the QR image you were sent. Opening a surprise uses one of its limited
+        views. The picture is read inside your browser; only the secret code in it is sent to the server.
+      </p>
+      <p style={{ margin: "12px 0" }}>
+        <button type="button" disabled={busy} onClick={() => setPhase({ kind: "camera" })}>
+          Scan with camera
+        </button>
       </p>
       <p style={{ margin: "12px 0" }}>
         <label htmlFor="qr-file">QR image: </label>

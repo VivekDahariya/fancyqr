@@ -86,3 +86,15 @@ export function partsFromPhoto(img: ImageLike, options: { tryDirect?: boolean } 
   }
   return partsFromDecoded(locateAndDecode(img));
 }
+
+/** A code read out of one camera frame, with where its four frame corners are in that frame (pixels). */
+export type FrameParts = QrParts & { corners: { x: number; y: number }[] };
+
+/** Reads one live camera frame: always searches for the code (a frame is never just the code). */
+export function partsFromFrame(img: ImageLike): Result<FrameParts> {
+  const located = locateAndDecode(img);
+  if (!located.ok) return located;
+  const parts = partsFromDecoded(located);
+  if (!parts.ok) return parts;
+  return ok({ ...parts.value, corners: located.value.corners });
+}
