@@ -5,7 +5,10 @@ import { openByQrAction, type OpenedSurprise } from "../actions/scan.ts";
 import { partsFromPhoto } from "../../lib/pixelqr/codec.ts";
 import { fitWithin } from "../../lib/pixelqr/fit.ts";
 import { CameraScanner } from "./camera-scanner.tsx";
+import { holdRemaining } from "../../lib/pixelqr/reveal.ts";
 import { DeckViewer } from "./deck-viewer.tsx";
+import { QrReveal } from "./qr-reveal.tsx";
+import styles from "./qr-reveal.module.css";
 
 // Big photos are shrunk before they are read into memory. A QR cell stays far above the decoder's
 // minimum size even for a 16-megapixel photo.
@@ -15,7 +18,8 @@ type Phase =
   | { kind: "idle" }
   | { kind: "camera" }
   | { kind: "reading" }
-  | { kind: "opening" }
+  | { kind: "opening"; drawing: string }
+  | { kind: "closing"; drawing: string; surprise: OpenedSurprise }
   | { kind: "error"; message: string }
   | { kind: "opened"; surprise: OpenedSurprise };
 
@@ -25,7 +29,7 @@ function nextFrame(): Promise<void> {
 
 export function QrScanner() {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const busy = phase.kind === "reading" || phase.kind === "opening";
+  const busy = phase.kind === "reading" || phase.kind === "opening" || phase.kind === "closing";
 
   async function handleFile(file: File) {
     setPhase({ kind: "reading" });
@@ -61,19 +65,38 @@ export function QrScanner() {
   }
 
   async function openSurprise(token: string, drawing: string) {
-    setPhase({ kind: "opening" });
+    const startedAt = Date.now();
+    setPhase({ kind: "opening", drawing });
     try {
       const result = await openByQrAction(token, drawing);
-      setPhase(result.status === "ok" ? { kind: "opened", surprise: result.surprise } : { kind: "error", message: result.message });
+      if (result.status !== "ok") {
+        setPhase({ kind: "error", message: result.message });
+        return;
+      }
+      // The scanned drawing stays on screen for a moment so the animation can finish, then it dissolves.
+      await new Promise((resolve) => setTimeout(resolve, holdRemaining(Date.now() - startedAt)));
+      setPhase({ kind: "closing", drawing, surprise: result.surprise });
     } catch {
       setPhase({ kind: "error", message: "Something went wrong. Please try again." });
     }
   }
 
+  if (phase.kind === "opening" || phase.kind === "closing") {
+    return (
+      <QrReveal
+        drawing={phase.drawing}
+        leaving={phase.kind === "closing"}
+        onLeft={() => {
+          if (phase.kind === "closing") setPhase({ kind: "opened", surprise: phase.surprise });
+        }}
+      />
+    );
+  }
+
   if (phase.kind === "opened") {
     const s = phase.surprise;
     return (
-      <article>
+      <article className={styles.enter}>
         {s.deck ? (
           <DeckViewer deck={s.deck} allowDownload={s.allowDownload} />
         ) : (
@@ -126,7 +149,6 @@ export function QrScanner() {
         />
       </p>
       {phase.kind === "reading" ? <p role="status">Reading the image...</p> : null}
-      {phase.kind === "opening" ? <p role="status">Opening...</p> : null}
       {phase.kind === "error" ? <p role="alert">{phase.message}</p> : null}
     </div>
   );
