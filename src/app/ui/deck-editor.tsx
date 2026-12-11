@@ -5,9 +5,10 @@ import { createDeckSurpriseAction, type DeckFormState } from "../actions/deck-su
 import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
-import { canAddPicture, newPicture } from "../../lib/deck/media-elements.ts";
+import { canAddPicture, canAddVideo, newPicture, newVideo } from "../../lib/deck/media-elements.ts";
 import { PICTURE_ACCEPT, uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
 import { uploadPictures } from "../../lib/media/client-batch.ts";
+import { prepareVideo } from "../../lib/media/client-video.ts";
 import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
@@ -52,8 +53,8 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   const [drawing, setDrawing] = useState<PenStroke[] | null>(null);
   const [penColor, setPenColor] = useState(DEFAULT_PEN_COLOR);
   const [penPercent, setPenPercent] = useState(DEFAULT_PEN_PERCENT);
-  // One picture uploads at a time. Uploading takes a moment; everything else stays usable meanwhile.
-  const [uploading, setUploading] = useState(false);
+  // One file uploads at a time. Uploading takes a moment; everything else stays usable meanwhile.
+  const [uploading, setUploading] = useState<"picture" | "video" | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // The upload finishes later, so it must add the picture to the editor as it is THEN, not as it was when the file was chosen.
   const latest = useRef<{ deck: Deck | null; variants: Variants; current: number }>({ deck: null, variants: {}, current: 0 });
@@ -272,16 +273,46 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   }
 
   async function onPickPicture(file: File) {
-    if (uploading || drawing !== null) return;
+    if (uploading !== null || drawing !== null) return;
     setUploadError(null);
-    setUploading(true);
+    setUploading("picture");
     const result = await uploadPicture(file);
-    setUploading(false);
+    setUploading(null);
     if (!result.ok) {
       setUploadError(result.error);
       return;
     }
     onPictureReady(result.value);
+  }
+
+  // Same as a picture: the finished upload goes onto the slide that is showing now, sized from what the browser measured.
+  function onVideoReady(file: { id: string; width: number; height: number }) {
+    const { deck: d, variants: v, current: c } = latest.current;
+    if (!d) return;
+    const why = canAddVideo(d, c);
+    if (why) {
+      setUploadError(why);
+      return;
+    }
+    const el = newVideo(file, d.ratio);
+    const r = placeElement(d, v, c, el);
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+    setSelectedId(el.id);
+  }
+
+  async function onPickVideo(file: File) {
+    if (uploading !== null || drawing !== null) return;
+    setUploadError(null);
+    setUploading("video");
+    const result = await prepareVideo(file);
+    setUploading(null);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
+    }
+    onVideoReady(result.value);
   }
 
   function onText(value: string) {
@@ -487,7 +518,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
       </fieldset>
 
       {drawing === null ? (
-        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onPickPicture={onPickPicture} uploading={uploading} uploadError={uploadError} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
+        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onPickPicture={onPickPicture} onPickVideo={onPickVideo} uploading={uploading} uploadError={uploadError} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
       ) : (
         <DrawPanel
           color={penColor}

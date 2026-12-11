@@ -6,7 +6,7 @@ import type { Deck } from "../../lib/deck/types.ts";
 import styles from "./deck-viewer.module.css";
 import { SlideCanvas } from "./slide-view.tsx";
 
-/** The viewer's pictures come from the ticket it was given when the surprise was opened. */
+/** The viewer's pictures and videos come from the ticket it was given when the surprise was opened. */
 const viewerMediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
 
 export function DeckViewer({ deck }: { deck: Deck }) {
@@ -57,7 +57,7 @@ export function DeckViewer({ deck }: { deck: Deck }) {
             opens, and moving between slides never waits for (or re-downloads) a picture. */}
         {deck.slides.map((s, i) => (
           <div key={i} style={{ display: i === index ? "contents" : "none" }}>
-            <SlideCanvas deck={deck} slide={s} mediaSrc={viewerMediaSrc} lowPriority={i !== index} />
+            <SlideCanvas deck={deck} slide={s} mediaSrc={viewerMediaSrc} lowPriority={i !== index} playable />
           </div>
         ))}
       </div>

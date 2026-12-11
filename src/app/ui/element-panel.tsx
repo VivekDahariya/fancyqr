@@ -5,8 +5,9 @@ import { type LayerMove, canAddText, clampText, elementLabel, textBudget, textLe
 import type { TransformMove } from "../../lib/deck/geometry.ts";
 import { canStartDrawing, drawColor } from "../../lib/deck/drawing.ts";
 import { SHAPE_LABELS, canAddElement, type ShapeStyle } from "../../lib/deck/objects.ts";
-import { canAddPicture } from "../../lib/deck/media-elements.ts";
+import { canAddPicture, canAddVideo } from "../../lib/deck/media-elements.ts";
 import { PICTURE_ACCEPT } from "../../lib/media/client-upload.ts";
+import { VIDEO_ACCEPT } from "../../lib/media/client-video.ts";
 import type { TextStyle } from "../../lib/deck/style.ts";
 import type { Deck, DeckElement } from "../../lib/deck/types.ts";
 import { useRef } from "react";
@@ -30,7 +31,9 @@ type Props = {
   onAddEmoji: () => void;
   onStartDraw: () => void;
   onPickPicture: (file: File) => void;
-  uploading: boolean;
+  onPickVideo: (file: File) => void;
+  /** What is being uploaded right now (one file at a time), or null. */
+  uploading: "picture" | "video" | null;
   uploadError: string | null;
   onDrawColor: (hex: string) => void;
   onShapeStyle: (patch: Partial<ShapeStyle>) => void;
@@ -56,13 +59,15 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onStartDraw, onPickPicture, uploading, uploadError, onDrawColor, onShapeStyle, onEmoji, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onStartDraw, onPickPicture, onPickVideo, uploading, uploadError, onDrawColor, onShapeStyle, onEmoji, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
   const slideFull = canAddElement(deck, slideIndex) !== null;
   const drawBlocked = canStartDrawing(deck, slideIndex);
   const pictureBlocked = canAddPicture(deck, slideIndex);
+  const videoBlocked = canAddVideo(deck, slideIndex);
   const fileInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
   const position = selected ? elements.findIndex((e) => e.id === selected.id) : -1;
   const budget = selected && selected.type === "text" ? textBudget(deck, selected.id) : 0;
 
@@ -79,8 +84,8 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
         <button type="button" onClick={onStartDraw} disabled={drawBlocked !== null}>
           Draw
         </button>
-        <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading || pictureBlocked !== null}>
-          {uploading ? "Uploading..." : "Add picture"}
+        <button type="button" onClick={() => fileInput.current?.click()} disabled={uploading !== null || pictureBlocked !== null}>
+          {uploading === "picture" ? "Uploading..." : "Add picture"}
         </button>
         <input
           ref={fileInput}
@@ -94,17 +99,34 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
             if (file) onPickPicture(file);
           }}
         />
+        <button type="button" onClick={() => videoInput.current?.click()} disabled={uploading !== null || videoBlocked !== null}>
+          {uploading === "video" ? "Uploading..." : "Add video"}
+        </button>
+        <input
+          ref={videoInput}
+          type="file"
+          accept={VIDEO_ACCEPT}
+          hidden
+          aria-label="Choose a video"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // so choosing the same file again still counts
+            if (file) onPickVideo(file);
+          }}
+        />
         {addBlocked ? <span className={styles.hint}>{addBlocked}</span> : null}
         {drawBlocked && !slideFull ? <span className={styles.hint}>{drawBlocked}</span> : null}
       </div>
       {pictureBlocked && !slideFull ? <span className={styles.hint}>{pictureBlocked}</span> : null}
-      {uploading ? (
+      {videoBlocked && !slideFull ? <span className={styles.hint}>{videoBlocked}</span> : null}
+      {uploading !== null ? (
         <span role="status" className={styles.hint}>
-          Uploading your picture...
+          {uploading === "video" ? "Uploading your video. A large video can take a while..." : "Uploading your picture..."}
         </span>
       ) : null}
       {uploadError ? <p role="alert" className={styles.problem} data-testid="upload-error">{uploadError}</p> : null}
       <span className={styles.hint}>Pictures: JPEG, PNG or WebP, up to 5 MB each. Camera and location details are removed.</span>
+      <span className={styles.hint}>Videos: MP4, MOV or WebM, up to 50 MB each, at most 2. Use H.264 (not HEVC / H.265). Location and camera details are removed.</span>
       <div className={styles.segment} role="group" aria-label="Add a shape">
         {SHAPE_KINDS.map((k) => (
           <button key={k} type="button" disabled={slideFull} onClick={() => onAddShape(k)}>
