@@ -1,0 +1,35 @@
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bar {
+  width: 160px;
+  height: 10px;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.near {
+  margin: 0;
+  color: #9a5b00;
+}
+
+.full {
+  margin: 0;
+  color: #b00020;
+  font-weight: 600;
+}

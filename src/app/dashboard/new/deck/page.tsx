@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { getDb } from "../../../../db/index.ts";
 import { getCurrentUser } from "../../../../lib/auth/current-user.ts";
+import { getStorageUsage } from "../../../../lib/media/usage-query.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "../../../../lib/surprises/validation.ts";
 import { DeckEditor } from "../../../ui/deck-editor.tsx";
 
@@ -25,5 +27,6 @@ export default function NewDeckSurprisePage() {
 async function NewDeckContent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  return <DeckEditor limits={{ titleMax: TITLE_MAX, maxScans: MAX_SCANS_LIMIT, maxViewers: MAX_VIEWERS_LIMIT }} />;
+  const storage = await getStorageUsage(await getDb(), user.id);
+  return <DeckEditor limits={{ titleMax: TITLE_MAX, maxScans: MAX_SCANS_LIMIT, maxViewers: MAX_VIEWERS_LIMIT }} storage={storage} />;
 }

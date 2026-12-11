@@ -8,7 +8,9 @@ import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, can
 import { canAddPicture, canAddVideo, newPicture, newVideo } from "../../lib/deck/media-elements.ts";
 import { PICTURE_ACCEPT, uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
 import { uploadPictures } from "../../lib/media/client-batch.ts";
+import { fetchStorageUsage } from "../../lib/media/client-usage.ts";
 import { prepareVideo } from "../../lib/media/client-video.ts";
+import type { StorageUsage } from "../../lib/media/storage-usage.ts";
 import { newEmoji, newShape, setEmoji, setShapeStyle, type ShapeStyle } from "../../lib/deck/objects.ts";
 import { setBackground, setBackgroundAll, setTextStyle, type TextStyle } from "../../lib/deck/style.ts";
 import { setBox, transformBox, type Box, type TransformMove } from "../../lib/deck/geometry.ts";
@@ -24,6 +26,7 @@ import { DrawPanel } from "./draw-panel.tsx";
 import { ElementPanel } from "./element-panel.tsx";
 import { SlideCanvas } from "./slide-view.tsx";
 import { StageOverlay } from "./stage-overlay.tsx";
+import { StorageMeter } from "./storage-meter.tsx";
 
 export type DeckEditorLimits = { titleMax: number; maxScans: number; maxViewers: number };
 
@@ -40,7 +43,7 @@ function placeElement(deck: Deck, variants: Variants, slideIndex: number, el: De
   return editEverywhere(deck, variants, (d) => addElement(d, slideIndex, d.ratio === from ? el : elementToRatio(el, from, d.ratio)));
 }
 
-export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
+export function DeckEditor({ limits, storage }: { limits: DeckEditorLimits; storage: StorageUsage }) {
   const [state, formAction, submitting] = useActionState<DeckFormState, FormData>(createDeckSurpriseAction, undefined);
 
   const [deck, setDeck] = useState<Deck | null>(null);
@@ -56,6 +59,12 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
   // One file uploads at a time. Uploading takes a moment; everything else stays usable meanwhile.
   const [uploading, setUploading] = useState<"picture" | "video" | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // How much of the account's space is used. It is read again after every upload, because an upload is what changes it.
+  const [usage, setUsage] = useState<StorageUsage>(storage);
+  async function refreshUsage() {
+    const fresh = await fetchStorageUsage();
+    if (fresh) setUsage(fresh);
+  }
   // The upload finishes later, so it must add the picture to the editor as it is THEN, not as it was when the file was chosen.
   const latest = useRef<{ deck: Deck | null; variants: Variants; current: number }>({ deck: null, variants: {}, current: 0 });
 
@@ -124,6 +133,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setStarting(t.id);
     const r = await uploadPictures(files, t.photos);
     setStarting(null);
+    void refreshUsage();
     if (!r.ok) {
       setStartError(r.error);
       return;
@@ -184,6 +194,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
           {starting !== null ? <p role="status" className={styles.hint}>Uploading your photos...</p> : null}
           {startError ? <p role="alert" className={styles.problem} data-testid="start-error">{startError}</p> : null}
           <p className={styles.hint}>Photos: JPEG, PNG or WebP, up to 5 MB each. Camera and location details are removed.</p>
+          <StorageMeter usage={usage} />
         </section>
       </div>
     );
@@ -278,6 +289,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setUploading("picture");
     const result = await uploadPicture(file);
     setUploading(null);
+    void refreshUsage();
     if (!result.ok) {
       setUploadError(result.error);
       return;
@@ -308,6 +320,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
     setUploading("video");
     const result = await prepareVideo(file);
     setUploading(null);
+    void refreshUsage();
     if (!result.ok) {
       setUploadError(result.error);
       return;
@@ -533,6 +546,8 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
           onCancel={() => setDrawing(null)}
         />
       )}
+
+      <StorageMeter usage={usage} />
 
       <fieldset className={styles.lockable} disabled={drawing !== null}>
       <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} />

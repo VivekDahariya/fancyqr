@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "../../db/index.ts";
 import { getCurrentUser } from "../../lib/auth/current-user.ts";
+import { getStorageUsage } from "../../lib/media/usage-query.ts";
 import { listOwnedSurprises } from "../../lib/surprises/service.ts";
 import { logoutAction } from "../actions/auth.ts";
 import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises.ts";
 import { AutoRefresh } from "../ui/auto-refresh.tsx";
+import { StorageMeter } from "../ui/storage-meter.tsx";
 
 export const metadata = { title: "Dashboard - FancyQR" };
 
@@ -31,11 +33,14 @@ function statusOf(s: { revoked: boolean; scansUsed: number; maxScans: number }):
 async function DashboardContent() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const surprises = await listOwnedSurprises(await getDb(), user.id);
+  const db = await getDb();
+  const surprises = await listOwnedSurprises(db, user.id);
+  const storage = await getStorageUsage(db, user.id);
   return (
     <>
       <AutoRefresh intervalMs={5000} />
       <p>Signed in as {user.email}</p>
+      <StorageMeter usage={storage} />
       <form action={logoutAction}>
         <button type="submit">Log out</button>
       </form>
