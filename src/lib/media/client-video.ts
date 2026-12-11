@@ -129,18 +129,19 @@ export async function measureVideo(file: Blob, env: VideoEnv = browserVideoEnv, 
 }
 
 /**
- * Checks a chosen video, makes sure this browser can play it, then uploads it. Nothing is sent if the file
+ * Checks a chosen video, makes sure this browser can play it, then uploads it (with `upload` when given, for example straight
+ * to storage; otherwise through the site). Nothing is sent if the file
  * cannot work, so a bad file never costs an upload (or any of the account's space).
  */
 export async function prepareVideo(
   file: File,
-  deps: { fetchFn?: typeof fetch; env?: VideoEnv; waitMs?: number } = {},
+  deps: { fetchFn?: typeof fetch; env?: VideoEnv; waitMs?: number; upload?: (file: File) => Promise<Result<UploadedVideo>> } = {},
 ): Promise<Result<{ id: string } & VideoSize>> {
   const problem = checkVideoFile(file);
   if (problem) return fail(problem);
   const size = await measureVideo(file, deps.env ?? browserVideoEnv, deps.waitMs ?? METADATA_WAIT_MS);
   if (!size.ok) return fail(size.error);
-  const uploaded = await uploadVideoFile(file, deps.fetchFn ?? fetch);
+  const uploaded = await (deps.upload ?? ((f: File) => uploadVideoFile(f, deps.fetchFn ?? fetch)))(file);
   if (!uploaded.ok) return fail(uploaded.error);
   return ok({ id: uploaded.value.id, width: size.value.width, height: size.value.height });
 }

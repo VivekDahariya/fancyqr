@@ -34,6 +34,8 @@ type Props = {
   onPickVideo: (file: File) => void;
   /** What is being uploaded right now (one file at a time), or null. */
   uploading: "picture" | "video" | null;
+  /** Whole percent of the file sent so far, or null when not known. */
+  progress: number | null;
   uploadError: string | null;
   onDrawColor: (hex: string) => void;
   onShapeStyle: (patch: Partial<ShapeStyle>) => void;
@@ -59,7 +61,7 @@ const MOVES: { move: LayerMove; label: string }[] = [
   { move: "back", label: "To back" },
 ];
 
-export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onStartDraw, onPickPicture, onPickVideo, uploading, uploadError, onDrawColor, onShapeStyle, onEmoji, onDelete }: Props) {
+export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, onText, onLayer, onTransform, onStyle, onAddShape, onAddEmoji, onStartDraw, onPickPicture, onPickVideo, uploading, progress, uploadError, onDrawColor, onShapeStyle, onEmoji, onDelete }: Props) {
   const elements = deck.slides[slideIndex].elements;
   const addBlocked = canAddText(deck, slideIndex);
   const slideFull = canAddElement(deck, slideIndex) !== null;
@@ -122,6 +124,12 @@ export function ElementPanel({ deck, slideIndex, selected, onSelect, onAddText, 
       {uploading !== null ? (
         <span role="status" className={styles.hint}>
           {uploading === "video" ? "Uploading your video. A large video can take a while..." : "Uploading your picture..."}
+          {progress !== null ? (
+            <>
+              {" "}
+              <progress max={100} value={progress} aria-label="Upload progress" data-testid="upload-progress" /> {progress}%
+            </>
+          ) : null}
         </span>
       ) : null}
       {uploadError ? <p role="alert" className={styles.problem} data-testid="upload-error">{uploadError}</p> : null}
