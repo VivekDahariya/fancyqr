@@ -5,7 +5,7 @@ import { createDeckSurpriseAction, updateDeckSurpriseAction, type DeckFormState 
 import { LIMITS, RATIOS, TRANSITIONS, type Ratio, type ShapeKind, type Transition } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
-import { canAddPicture, canAddVideo, newPicture, newVideo } from "../../lib/deck/media-elements.ts";
+import { canAddPicture, canAddVideo, newPicture, newVideo, withPictureBackground } from "../../lib/deck/media-elements.ts";
 import { PICTURE_ACCEPT, uploadPicture, type UploadedPicture } from "../../lib/media/client-upload.ts";
 import { uploadPictures } from "../../lib/media/client-batch.ts";
 import { fetchStorageUsage } from "../../lib/media/client-usage.ts";
@@ -73,6 +73,8 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
   // One file uploads at a time. Uploading takes a moment; everything else stays usable meanwhile.
   const [uploading, setUploading] = useState<"picture" | "video" | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Problems with a picture chosen as a background are shown with the background controls, not up with the elements.
+  const [backgroundPictureError, setBackgroundPictureError] = useState<string | null>(null);
   // How much of the account's space is used. It is read again after every upload, because an upload is what changes it.
   const [usage, setUsage] = useState<StorageUsage>(storage);
   async function refreshUsage() {
@@ -306,6 +308,39 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
     setSelectedId(el.id);
   }
 
+  // The finished upload becomes the background of the slide that is showing now, in every remembered shape.
+  function onBackgroundPictureReady(file: UploadedPicture) {
+    const { deck: d, variants: v, current: c } = latest.current;
+    if (!d) return;
+    const made = withPictureBackground(d, c, file.id);
+    if ("error" in made) {
+      setBackgroundPictureError(made.error);
+      return;
+    }
+    const r = editEverywhere(d, v, (x) => {
+      const next = withPictureBackground(x, c, file.id);
+      return "error" in next || next.deck === x ? null : next.deck;
+    });
+    if (!r) return;
+    setDeck(r.deck);
+    setVariants(r.variants);
+  }
+
+  async function onPickBackgroundPicture(file: File) {
+    if (uploading !== null || drawing !== null) return;
+    setBackgroundPictureError(null);
+    setUploadError(null);
+    setUploading("picture");
+    const result = await uploadPicture(file);
+    setUploading(null);
+    void refreshUsage();
+    if (!result.ok) {
+      setBackgroundPictureError(result.error);
+      return;
+    }
+    onBackgroundPictureReady(result.value);
+  }
+
   async function onPickPicture(file: File) {
     if (uploading !== null || drawing !== null) return;
     setUploadError(null);
@@ -436,6 +471,7 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
   }
 
   function onBackground(bg: Background) {
+    setBackgroundPictureError(null);
     apply((d) => setBackground(d, current, bg));
   }
 
@@ -585,7 +621,7 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
       <StorageMeter usage={usage} />
 
       <fieldset className={styles.lockable} disabled={drawing !== null}>
-      <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} />
+      <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} onPickPicture={onPickBackgroundPicture} uploading={uploading} pictureError={backgroundPictureError} />
 
       <fieldset className={styles.limits}>
         <legend>Who can open it</legend>

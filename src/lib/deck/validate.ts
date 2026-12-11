@@ -83,7 +83,12 @@ type Counters = {
   ids: Set<string>;
 };
 
-function parseBackground(v: unknown, where: string): Result<Background> {
+/** The shape of an uploaded file's id. Whether the file exists and is the owner's is checked where the database is. */
+export function isMediaId(v: unknown): v is string {
+  return typeof v === "string" && UUID.test(v);
+}
+
+function parseBackground(v: unknown, where: string, c: Counters): Result<Background> {
   if (!isObj(v)) return fail(`${where}: invalid background.`);
   if (v.kind === "solid") {
     if (!hasExactly(v, ["kind", "color"])) return fail(`${where}: invalid background.`);
@@ -97,6 +102,14 @@ function parseBackground(v: unknown, where: string): Result<Background> {
     const angle = num(v.angle, 0, 360);
     if (!from || !to || angle === null) return fail(`${where}: invalid gradient background.`);
     return ok({ kind: "gradient", from, to, angle });
+  }
+  if (v.kind === "image") {
+    if (!hasExactly(v, ["kind", "mediaId"])) return fail(`${where}: invalid background.`);
+    if (!isMediaId(v.mediaId)) return fail(`${where}: invalid file reference.`);
+    // A picture used as a background is a picture like any other: it counts towards the same limit, once however often it is used.
+    c.imageIds.add(v.mediaId);
+    if (c.imageIds.size > LIMITS.images) return fail(`A surprise can use at most ${LIMITS.images} images.`);
+    return ok({ kind: "image", mediaId: v.mediaId });
   }
   return fail(`${where}: invalid background.`);
 }
@@ -231,7 +244,7 @@ export function parseDeck(input: unknown): Result<Deck> {
     const s = input.slides[i];
     const where = `Slide ${i + 1}`;
     if (!isObj(s) || !hasExactly(s, ["background", "elements"])) return fail(`${where}: invalid slide.`);
-    const bg = parseBackground(s.background, where);
+    const bg = parseBackground(s.background, where, c);
     if (!bg.ok) return bg;
     if (!Array.isArray(s.elements)) return fail(`${where}: invalid slide.`);
     if (s.elements.length > LIMITS.elementsPerSlide) return fail(`${where}: at most ${LIMITS.elementsPerSlide} elements per slide.`);
@@ -266,6 +279,7 @@ export function mediaRefs(deck: Deck): { imageIds: string[]; videoIds: string[] 
   const imageIds = new Set<string>();
   const videoIds = new Set<string>();
   for (const s of deck.slides) {
+    if (s.background.kind === "image") imageIds.add(s.background.mediaId);
     for (const e of s.elements) {
       if (e.type === "image") imageIds.add(e.mediaId);
       if (e.type === "video") videoIds.add(e.mediaId);

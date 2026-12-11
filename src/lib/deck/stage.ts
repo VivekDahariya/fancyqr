@@ -1,4 +1,5 @@
 import type { FontId, Ratio, Transition } from "./config.ts";
+import type { Background } from "./types.ts";
 
 /** Pure helpers for showing a deck: sizes, fonts, backgrounds and swipe/tap decisions. */
 
@@ -35,7 +36,11 @@ export const FONT_STACKS: Record<FontId, string> = {
   merriweather: '"Merriweather", Georgia, "Times New Roman", serif',
 };
 
-export function slideBackgroundCss(bg: { kind: "solid"; color: string } | { kind: "gradient"; from: string; to: string; angle: number }): string {
+/** What shows behind a picture background until the picture has loaded (or if it cannot be loaded). */
+export const PICTURE_BACKDROP = "#1f2937";
+
+export function slideBackgroundCss(bg: Background): string {
+  if (bg.kind === "image") return PICTURE_BACKDROP;
   return bg.kind === "solid" ? bg.color : `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
 }
 

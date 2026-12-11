@@ -1,5 +1,6 @@
 import { ALIGNS, FONT_IDS, GEOMETRY, type Align, type FontId } from "./config.ts";
 import type { Background, Deck, TextElement } from "./types.ts";
+import { isMediaId } from "./validate.ts";
 
 /**
  * Colors, fonts and backgrounds: the look of a surprise, as pure functions on the deck.
@@ -112,6 +113,7 @@ export function cleanBackground(bg: unknown): Background | null {
     if (!from || !to || typeof angle !== "number" || !Number.isFinite(angle) || angle < 0 || angle > 360) return null;
     return { kind: "gradient", from, to, angle: Math.round(angle * 1e5) / 1e5 };
   }
+  if (b.kind === "image") return isMediaId(b.mediaId) ? { kind: "image", mediaId: b.mediaId } : null;
   return null;
 }
 
@@ -154,11 +156,13 @@ function mix(a: string, b: string, t: number): string {
 /** The gradient offered when someone switches a solid background to a gradient: the same color fading towards white or black. */
 export function toGradient(bg: Background): Background {
   if (bg.kind === "gradient") return bg;
+  if (bg.kind === "image") return toGradient(toSolid(bg));
   const to = mix(bg.color, luminance(bg.color) > 0.5 ? "#000000" : "#ffffff", 0.45);
   return { kind: "gradient", from: bg.color, to, angle: 135 };
 }
 
 /** The solid color offered when someone switches a gradient to a solid background: its first color. */
 export function toSolid(bg: Background): Background {
+  if (bg.kind === "image") return { kind: "solid", color: "#ffffff" };
   return bg.kind === "solid" ? bg : { kind: "solid", color: bg.from };
 }

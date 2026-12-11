@@ -101,3 +101,11 @@
 .playButton:focus-visible {
   opacity: 1;
 }
+
+/* The picture behind everything else on a slide. It never takes a tap or a drag. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}

@@ -27,6 +27,6 @@ test("usage: the editor page and the dashboard hand over the logged-in owner's n
 
 test("usage: the editor reads it again after every kind of upload", async () => {
   const text = await readFile("src/app/ui/deck-editor.tsx", "utf8");
-  assert.equal((text.match(/void refreshUsage\(\)/g) ?? []).length, 3, "photos for a starting point, a picture, a video");
+  assert.equal((text.match(/void refreshUsage\(\)/g) ?? []).length, 4, "photos for a starting point, a picture, a background picture, a video");
   assert.equal((text.match(/<StorageMeter usage=\{usage\} \/>/g) ?? []).length, 2, "on the chooser and in the editor");
 });

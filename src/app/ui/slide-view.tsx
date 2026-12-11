@@ -137,6 +137,12 @@ function ElementView({ el, deck, mediaSrc, lowPriority, playable }: { el: DeckEl
 export function SlideCanvas({ deck, slide, mediaSrc, lowPriority = false, playable = false }: { deck: Deck; slide: Slide; mediaSrc?: MediaSrc; lowPriority?: boolean; playable?: boolean }) {
   return (
     <div className={styles.slide} style={{ background: slideBackgroundCss(slide.background) }} data-testid="slide">
+      {/* A picture background sits behind every element. Without a way to load files (a template preview) the plain backdrop stays. */}
+      {slide.background.kind === "image" && mediaSrc ? (
+        <div className={styles.backdrop} data-testid="slide-backdrop">
+          <StoredImage src={mediaSrc(slide.background.mediaId)} lowPriority={lowPriority} />
+        </div>
+      ) : null}
       {slide.elements.map((el) => (
         <ElementView key={el.id} el={el} deck={deck} mediaSrc={mediaSrc} lowPriority={lowPriority} playable={playable} />
       ))}

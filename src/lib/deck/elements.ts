@@ -170,6 +170,7 @@ export function elementLabel(el: DeckElement): string {
 export function deckProblem(deck: Deck): string | null {
   const parsed = parseDeck(deck);
   if (!parsed.ok) return parsed.error;
-  if (countElements(deck) === 0) return MSG_EMPTY_DECK;
+  // A slide that is only a picture is a fine surprise, so a picture background counts as something.
+  if (countElements(deck) === 0 && !deck.slides.some((s) => s.background.kind === "image")) return MSG_EMPTY_DECK;
   return null;
 }

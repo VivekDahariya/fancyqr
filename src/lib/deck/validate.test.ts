@@ -239,7 +239,7 @@ test("deck: unknown or missing fields are rejected at every level", () => {
   d = clone(); d.slides[0].elements[0].type = "toString"; bad(d, /unknown element type/);
   d = clone(); d.slides[0].elements[0].type = "__proto__"; bad(d, /unknown element type/);
   d = clone(); d.v = 2; bad(d);
-  d = clone(); d.slides[0].background = { kind: "image", mediaId: U1 }; bad(d);
+  d = clone(); d.slides[0].background = { kind: "video", mediaId: U1 }; bad(d);
   // a shape element carrying text fields is not a shape
   bad(deck([slide([{ ...shape("s1"), text: "hi" }])]));
 });

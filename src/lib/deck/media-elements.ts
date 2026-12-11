@@ -2,6 +2,7 @@ import { LIMITS, type Ratio } from "./config.ts";
 import { canAddElement } from "./objects.ts";
 import { newElementId } from "./ids.ts";
 import { aspectOf } from "./stage.ts";
+import { setBackground } from "./style.ts";
 import type { Deck, ImageElement, VideoElement } from "./types.ts";
 import { mediaRefs } from "./validate.ts";
 
@@ -16,6 +17,18 @@ export function canAddPicture(deck: Deck, slideIndex: number): string | null {
   if (slideFull) return slideFull;
   if (pictureCount(deck) >= LIMITS.images) return `A surprise can use at most ${LIMITS.images} pictures.`;
   return null;
+}
+
+/**
+ * Using an uploaded picture as the background of one slide: the new deck, or the reason it cannot be done. The picture
+ * counts like any other against the picture limit (once, however many slides use it), and it is counted after the
+ * change, so replacing the only use of one picture with another is always allowed.
+ */
+export function withPictureBackground(deck: Deck, slideIndex: number, mediaId: string): { deck: Deck } | { error: string } {
+  const next = setBackground(deck, slideIndex, { kind: "image", mediaId });
+  if (!next) return { deck };
+  if (pictureCount(next) > LIMITS.images) return { error: `A surprise can use at most ${LIMITS.images} pictures.` };
+  return { deck: next };
 }
 
 /** Videos in the deck (each uploaded file counts once, however many times it is placed). */

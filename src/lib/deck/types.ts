@@ -2,9 +2,11 @@ import type { Align, FontId, Ratio, ShapeKind, Transition } from "./config.ts";
 
 /** A surprise is a small deck of slides. It is stored as JSON and rendered from data, never as HTML. */
 
+/** image: one of the maker's own uploaded pictures, filling the whole slide (cropped, never stretched), behind everything else. */
 export type Background =
   | { kind: "solid"; color: string }
-  | { kind: "gradient"; from: string; to: string; angle: number };
+  | { kind: "gradient"; from: string; to: string; angle: number }
+  | { kind: "image"; mediaId: string };
 
 /**
  * Position and size are fractions of the stage: x/w of its width, y/h of its height, from the
