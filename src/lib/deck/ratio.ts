@@ -61,6 +61,7 @@ export function changeRatio(deck: Deck, to: Ratio): Deck {
   return {
     v: deck.v,
     ratio: to,
+    ...(deck.transition ? { transition: deck.transition } : {}),
     slides: deck.slides.map((slide) => ({
       background: { ...slide.background },
       elements: slide.elements.map((el) => elementToRatio(el, deck.ratio, to)),

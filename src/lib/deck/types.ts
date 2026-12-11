@@ -1,4 +1,4 @@
-import type { Align, FontId, Ratio, ShapeKind } from "./config.ts";
+import type { Align, FontId, Ratio, ShapeKind, Transition } from "./config.ts";
 
 /** A surprise is a small deck of slides. It is stored as JSON and rendered from data, never as HTML. */
 
@@ -55,4 +55,5 @@ export type DeckElement = TextElement | ShapeElement | EmojiElement | DrawElemen
 
 export type Slide = { background: Background; elements: DeckElement[] };
 
-export type Deck = { v: 1; ratio: Ratio; slides: Slide[] };
+/** transition: how the viewer moves between slides; absent (surprises saved before it existed) means none. */
+export type Deck = { v: 1; ratio: Ratio; slides: Slide[]; transition?: Transition };

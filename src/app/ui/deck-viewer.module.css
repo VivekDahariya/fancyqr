@@ -59,3 +59,85 @@
   display: inline-block;
   padding: 10px 4px;
 }
+
+/* Every slide sits on the stage as its own layer. Only the current one (and, while a transition runs, the one being
+   left) is shown; the arriving slide is opaque, so it covers the one below as it comes in. */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.layerOff {
+  display: none;
+}
+
+.layerTop {
+  z-index: 2;
+}
+
+.layerBelow {
+  z-index: 1;
+}
+
+.enterFade {
+  animation: enterFade 450ms ease both;
+}
+
+.enterSlideNext {
+  animation: enterSlideNext 450ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.enterSlidePrev {
+  animation: enterSlidePrev 450ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.enterZoom {
+  animation: enterZoom 450ms ease-out both;
+}
+
+@keyframes enterFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes enterSlideNext {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes enterSlidePrev {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes enterZoom {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enterFade,
+  .enterSlideNext,
+  .enterSlidePrev,
+  .enterZoom {
+    animation: none;
+  }
+}

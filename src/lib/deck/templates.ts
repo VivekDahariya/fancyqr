@@ -1,4 +1,4 @@
-import { DECK_VERSION, DEFAULT_RATIO } from "./config.ts";
+import { DECK_VERSION, DEFAULT_RATIO, DEFAULT_TRANSITION } from "./config.ts";
 import { blankSlide } from "./edit.ts";
 import { newElementId } from "./ids.ts";
 import type { Deck, ImageElement, TextElement } from "./types.ts";
@@ -23,11 +23,12 @@ function picture(mediaId: string, x: number, y: number, w: number, h: number): I
 
 // Every builder gets the ids of the pictures it was promised (see PHOTOS) and ignores them if it needs none.
 const BUILDERS: Record<TemplateId, (photos: readonly string[]) => Deck> = {
-  blank: () => ({ v: DECK_VERSION, ratio: DEFAULT_RATIO, slides: [blankSlide()] }),
+  blank: () => ({ v: DECK_VERSION, ratio: DEFAULT_RATIO, transition: DEFAULT_TRANSITION, slides: [blankSlide()] }),
 
   "title-message": () => ({
     v: DECK_VERSION,
     ratio: DEFAULT_RATIO,
+    transition: DEFAULT_TRANSITION,
     slides: [
       {
         background: { kind: "solid", color: "#fff7ed" },
@@ -42,6 +43,7 @@ const BUILDERS: Record<TemplateId, (photos: readonly string[]) => Deck> = {
   "big-wish": () => ({
     v: DECK_VERSION,
     ratio: DEFAULT_RATIO,
+    transition: DEFAULT_TRANSITION,
     slides: [
       {
         background: { kind: "gradient", from: "#f97316", to: "#ec4899", angle: 135 },
@@ -56,6 +58,7 @@ const BUILDERS: Record<TemplateId, (photos: readonly string[]) => Deck> = {
   "photo-caption": ([photo]) => ({
     v: DECK_VERSION,
     ratio: DEFAULT_RATIO,
+    transition: DEFAULT_TRANSITION,
     slides: [
       {
         background: { kind: "solid", color: "#fffbeb" },
@@ -70,6 +73,7 @@ const BUILDERS: Record<TemplateId, (photos: readonly string[]) => Deck> = {
   "photo-collage": ([a, b, c]) => ({
     v: DECK_VERSION,
     ratio: DEFAULT_RATIO,
+    transition: DEFAULT_TRANSITION,
     slides: [
       {
         background: { kind: "solid", color: "#f0f9ff" },

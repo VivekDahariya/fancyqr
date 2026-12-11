@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createDeckSurpriseAction, updateDeckSurpriseAction, type DeckFormState } from "../actions/deck-surprises.ts";
-import { LIMITS, RATIOS, type Ratio, type ShapeKind } from "../../lib/deck/config.ts";
+import { LIMITS, RATIOS, TRANSITIONS, type Ratio, type ShapeKind, type Transition } from "../../lib/deck/config.ts";
 import { addElement, deckProblem, moveLayer, newTextElement, removeElement, setText, type LayerMove } from "../../lib/deck/elements.ts";
 import { DEFAULT_PEN_COLOR, DEFAULT_PEN_PERCENT, buildDrawing, canAddStroke, canStartDrawing, clampPen, finishStroke, setDrawColor, type PenStroke } from "../../lib/deck/drawing.ts";
 import { canAddPicture, canAddVideo, newPicture, newVideo } from "../../lib/deck/media-elements.ts";
@@ -47,6 +47,7 @@ export type ExistingSurprise = {
 const editorMediaSrc = (mediaId: string) => `/api/media/${mediaId}`;
 
 const RATIO_LABELS: Record<Ratio, string> = { "1:1": "Square", "9:16": "Portrait", "16:9": "Wide" };
+const TRANSITION_LABELS: Record<Transition, string> = { none: "None", fade: "Fade", slide: "Slide", zoom: "Zoom" };
 
 type Pending = "remove" | "reset" | null;
 
@@ -221,6 +222,14 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
   function onRatio(r: Ratio) {
     if (!deck) return;
     const next = switchRatio(deck, variants, r);
+    setDeck(next.deck);
+    setVariants(next.variants);
+  }
+
+  function onTransition(t: Transition) {
+    if (!deck) return;
+    const next = editEverywhere(deck, variants, (d) => ({ ...d, transition: t }));
+    if (!next) return;
     setDeck(next.deck);
     setVariants(next.variants);
   }
@@ -460,6 +469,17 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
           ))}
         </div>
         <span className={styles.hint}>Every slide has the same shape. A shorter shape shrinks what is on the slides to fit; switch straight back and everything returns exactly.</span>
+      </div>
+      <div className={styles.field}>
+        <span id="transition-label">How slides change</span>
+        <div className={styles.segment} role="group" aria-labelledby="transition-label" data-testid="transition-choice">
+          {TRANSITIONS.map((t) => (
+            <button key={t} type="button" aria-pressed={(deck.transition ?? "none") === t} onClick={() => onTransition(t)}>
+              {TRANSITION_LABELS[t]}
+            </button>
+          ))}
+        </div>
+        <span className={styles.hint}>How the next slide arrives when someone taps or swipes. People who choose reduced motion on their device see no animation.</span>
       </div>
       </fieldset>
 

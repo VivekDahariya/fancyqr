@@ -3,12 +3,14 @@ import {
   ALIGNS,
   DECK_VERSION,
   DEFAULT_RATIO,
+  DEFAULT_TRANSITION,
   FONT_IDS,
   GEOMETRY,
   LIMITS,
   LINE_SHAPES,
   RATIOS,
   SHAPE_KINDS,
+  TRANSITIONS,
 } from "./config.ts";
 import type { Background, Deck, DeckElement, Slide, Stroke } from "./types.ts";
 
@@ -17,7 +19,12 @@ import type { Background, Deck, DeckElement, Slide, Stroke } from "./types.ts";
 // The result is what gets stored and what viewers get - never the raw input.
 
 export function emptyDeck(): Deck {
-  return { v: DECK_VERSION, ratio: DEFAULT_RATIO, slides: [{ background: { kind: "solid", color: "#ffffff" }, elements: [] }] };
+  return {
+    v: DECK_VERSION,
+    ratio: DEFAULT_RATIO,
+    transition: DEFAULT_TRANSITION,
+    slides: [{ background: { kind: "solid", color: "#ffffff" }, elements: [] }],
+  };
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -32,6 +39,12 @@ type Obj = Record<string, unknown>;
 
 function isObj(v: unknown): v is Obj {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** All of the required keys, any of the optional ones, nothing else. */
+function hasKeys(o: Obj, required: readonly string[], optional: readonly string[]): boolean {
+  const own = Object.keys(o);
+  return required.every((k) => Object.prototype.hasOwnProperty.call(o, k)) && own.every((k) => required.includes(k) || optional.includes(k));
 }
 
 /** Exactly these keys, no more and no fewer. */
@@ -200,10 +213,15 @@ export const MSG_DECK_INVALID = "The surprise content is not valid.";
 
 /** Validates an already-parsed value and returns a clean copy. Never mutates the input. */
 export function parseDeck(input: unknown): Result<Deck> {
-  if (!isObj(input) || !hasExactly(input, ["v", "ratio", "slides"])) return fail(MSG_DECK_INVALID);
+  if (!isObj(input) || !hasKeys(input, ["v", "ratio", "slides"], ["transition"])) return fail(MSG_DECK_INVALID);
   if (input.v !== DECK_VERSION) return fail(MSG_DECK_INVALID);
   const ratio = oneOf(input.ratio, RATIOS);
   if (!ratio) return fail("Choose one of the available slide shapes.");
+  let transition: (typeof TRANSITIONS)[number] | undefined;
+  if ("transition" in input) {
+    transition = oneOf(input.transition, TRANSITIONS) ?? undefined;
+    if (!transition) return fail("Choose one of the available slide changes.");
+  }
   if (!Array.isArray(input.slides) || input.slides.length < 1) return fail("A surprise needs at least one slide.");
   if (input.slides.length > LIMITS.slides) return fail(`A surprise can have at most ${LIMITS.slides} slides.`);
 
@@ -225,7 +243,7 @@ export function parseDeck(input: unknown): Result<Deck> {
     }
     slides.push({ background: bg.value, elements });
   }
-  const deck: Deck = { v: DECK_VERSION, ratio, slides };
+  const deck: Deck = transition ? { v: DECK_VERSION, ratio, transition, slides } : { v: DECK_VERSION, ratio, slides };
   if (byteLength(JSON.stringify(deck)) > LIMITS.documentBytes) return fail(MSG_DECK_TOO_BIG);
   return ok(deck);
 }

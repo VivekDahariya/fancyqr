@@ -1,4 +1,4 @@
-import type { FontId, Ratio } from "./config.ts";
+import type { FontId, Ratio, Transition } from "./config.ts";
 
 /** Pure helpers for showing a deck: sizes, fonts, backgrounds and swipe/tap decisions. */
 
@@ -37,6 +37,20 @@ export const FONT_STACKS: Record<FontId, string> = {
 
 export function slideBackgroundCss(bg: { kind: "solid"; color: string } | { kind: "gradient"; from: string; to: string; angle: number }): string {
   return bg.kind === "solid" ? bg.color : `linear-gradient(${bg.angle}deg, ${bg.from}, ${bg.to})`;
+}
+
+/** How a deck moves between slides. Surprises saved before transitions existed have none. */
+export function transitionOf(deck: { transition?: Transition }): Transition {
+  return deck.transition ?? "none";
+}
+
+/** The animation the slide that arrives gets, or null when slides simply switch. */
+export type Entrance = "fade" | "slide-next" | "slide-prev" | "zoom";
+export function entranceFor(transition: Transition, direction: "next" | "prev"): Entrance | null {
+  if (transition === "fade") return "fade";
+  if (transition === "zoom") return "zoom";
+  if (transition === "slide") return direction === "next" ? "slide-next" : "slide-prev";
+  return null;
 }
 
 /** Slide navigation never wraps and never leaves 0..count-1. */
