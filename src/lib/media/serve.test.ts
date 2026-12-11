@@ -66,3 +66,29 @@ test("serve: a stored mime can never turn the response into something that runs"
   assert.match(h["Content-Security-Policy"], /sandbox/);
   assert.match(h["Content-Security-Policy"], /default-src 'none'/);
 });
+
+test("serve: with a filename the browser is told to save the file, and everything else stays the same", async () => {
+  const r = await serveStoredFile(storage, "pic.jpg", "image/jpeg", null, { filename: "fancyqr-picture-3fa85f64.jpg" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await bytesOf(r), DATA);
+  assert.equal(r.headers.get("content-disposition"), 'attachment; filename="fancyqr-picture-3fa85f64.jpg"');
+  assert.equal(r.headers.get("content-type"), "image/jpeg");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(r.headers.get("content-security-policy"), "default-src 'none'; sandbox");
+  assert.equal(r.headers.get("cache-control"), "private, no-store");
+});
+
+test("serve: a saved file can still be fetched in parts, and a missing one is still a 404", async () => {
+  const part = await serveStoredFile(storage, "pic.jpg", "image/jpeg", "bytes=10-19", { filename: "a.jpg" });
+  assert.equal(part.status, 206);
+  assert.deepEqual(await bytesOf(part), DATA.slice(10, 20));
+  assert.equal(part.headers.get("content-disposition"), 'attachment; filename="a.jpg"');
+  const gone = await serveStoredFile(storage, "nothing.jpg", "image/jpeg", null, { filename: "a.jpg" });
+  assert.equal(gone.status, 404);
+  assert.equal(gone.headers.get("content-disposition"), null);
+});
+
+test("serve: without a filename the file is shown, not saved", () => {
+  assert.equal(mediaHeaders("image/png")["Content-Disposition"], "inline");
+  assert.equal(mediaHeaders("image/png", "x.png")["Content-Disposition"], 'attachment; filename="x.png"');
+});

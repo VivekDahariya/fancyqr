@@ -68,7 +68,7 @@ export function QrScanner() {
     return (
       <article>
         {s.deck ? (
-          <DeckViewer deck={s.deck} />
+          <DeckViewer deck={s.deck} allowDownload={s.allowDownload} />
         ) : (
           <>
             <h2>{s.title}</h2>

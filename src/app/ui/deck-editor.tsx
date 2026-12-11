@@ -555,6 +555,7 @@ export function DeckEditor({ limits }: { limits: DeckEditorLimits }) {
           <label htmlFor="allowDownload">
             <input id="allowDownload" name="allowDownload" type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let viewers save it to their device
           </label>
+          <span className={styles.hint}>Viewers can save the pictures and videos, not the text or the layout. If this is off, no save links are shown, but a screenshot or screen recording cannot be stopped.</span>
         </div>
       </fieldset>
 
