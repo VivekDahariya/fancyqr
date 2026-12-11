@@ -31,3 +31,8 @@ export async function hasMediaTicket(surpriseId: string): Promise<boolean> {
   if (!deviceKey) return false;
   return verifyTicket(token, { secret: getTicketSecret(), surpriseId, deviceKey, nowSec: nowSec() });
 }
+
+/** The ticket cookie's value, for counting what this ticket has been sent. Check hasMediaTicket first. */
+export async function getMediaTicketToken(surpriseId: string): Promise<string | null> {
+  return (await cookies()).get(ticketCookieName(surpriseId))?.value ?? null;
+}

@@ -2,7 +2,8 @@ import { getDb } from "../../../../db/index.ts";
 import { getCurrentUser } from "../../../../lib/auth/current-user.ts";
 import { getOwnedMedia, type MediaRow } from "../../../../lib/media/service.ts";
 import { serveStoredFile } from "../../../../lib/media/serve.ts";
-import { hasMediaTicket } from "../../../../lib/media/viewer-access.ts";
+import { meterResponse, ownerBudget, refuseOverBudget, viewerBudget, type MediaBudget } from "../../../../lib/media/serve-budget.ts";
+import { getMediaTicketToken, hasMediaTicket } from "../../../../lib/media/viewer-access.ts";
 import { getViewableMedia } from "../../../../lib/media/viewer-media.ts";
 import { getStorage } from "../../../../lib/storage/index.ts";
 
@@ -19,12 +20,25 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   const db = await getDb();
 
   let row: MediaRow | null = null;
+  let budget: MediaBudget | null = null;
   const user = await getCurrentUser();
-  if (user) row = await getOwnedMedia(db, user.id, id);
+  if (user) {
+    row = await getOwnedMedia(db, user.id, id);
+    if (row) budget = ownerBudget(user.id);
+  }
   if (!row) {
     const viewable = await getViewableMedia(db, id);
-    if (viewable && (await hasMediaTicket(viewable.surpriseId))) row = viewable;
+    if (viewable && (await hasMediaTicket(viewable.surpriseId))) {
+      const token = await getMediaTicketToken(viewable.surpriseId);
+      if (token) {
+        row = viewable;
+        budget = viewerBudget(token);
+      }
+    }
   }
-  if (!row) return NOT_FOUND();
-  return serveStoredFile(getStorage(), row.storageKey, row.mime, request.headers.get("range"));
+  if (!row || !budget) return NOT_FOUND();
+  // Let in only while the ticket's (or the owner's) allowance is not used up; what is sent is counted as it goes.
+  const refused = await refuseOverBudget(db, budget);
+  if (refused) return refused;
+  return meterResponse(db, budget, await serveStoredFile(getStorage(), row.storageKey, row.mime, request.headers.get("range")));
 }

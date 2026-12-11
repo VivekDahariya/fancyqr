@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Client } from "@libsql/client";
+import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { createDb, type Db } from "../db/client.ts";
 import { rateLimits } from "../db/schema.ts";
@@ -109,4 +110,39 @@ test("rateLimit: old rows are pruned on the next call and live rows are kept", a
   const keys = (await db.select().from(rateLimits)).map((r) => r.key);
   assert.ok(!keys.includes("old-row"));
   assert.ok(keys.includes("live-row"));
+});
+
+test("rateLimit: a call can count for more than one (cost), and a heavy call that does not fit is refused", async () => {
+  const base = { scope: "t-cost", identifier: "a", limit: 10, windowSec: 60 };
+  assert.deepEqual(await rateLimit(db, { ...base, cost: 4, nowSec: 7000 }), { allowed: true }); // 4
+  assert.deepEqual(await rateLimit(db, { ...base, cost: 5, nowSec: 7001 }), { allowed: true }); // 9
+  assert.deepEqual(await rateLimit(db, { ...base, nowSec: 7002 }), { allowed: true }); // 10 (default cost 1)
+  assert.deepEqual(await rateLimit(db, { ...base, nowSec: 7003 }), { allowed: false, retryAfterSec: 57 }); // 11
+  const [row] = await db.select().from(rateLimits).where(eq(rateLimits.key, `t-cost:${hashToken("a")}`));
+  assert.equal(row.count, 11, "blocked calls count too, by their cost");
+  assert.deepEqual(await rateLimit(db, { ...base, cost: 3, nowSec: 7060 }), { allowed: true }, "a new window starts at the cost of the call that opened it");
+  const [fresh] = await db.select().from(rateLimits).where(eq(rateLimits.key, `t-cost:${hashToken("a")}`));
+  assert.equal(fresh.count, 3);
+  assert.equal(fresh.windowStart, 7060);
+});
+
+test("rateLimit: a single call heavier than the whole limit is refused even in an empty window", async () => {
+  const r = await rateLimit(db, { scope: "t-cost-big", identifier: "a", limit: 10, windowSec: 60, cost: 11, nowSec: 7100 });
+  assert.deepEqual(r, { allowed: false, retryAfterSec: 60 });
+  assert.deepEqual(await rateLimit(db, { scope: "t-cost-big", identifier: "b", limit: 10, windowSec: 60, cost: 10, nowSec: 7100 }), { allowed: true }, "exactly the limit fits");
+});
+
+test("rateLimit: simultaneous weighted callers cannot exceed the limit (30 at once, cost 3, limit 10)", async () => {
+  const results = await Promise.all(
+    Array.from({ length: 30 }, () => rateLimit(db, { scope: "t-cost-race", identifier: "a", limit: 10, windowSec: 60, cost: 3, nowSec: 7200 })),
+  );
+  assert.equal(results.filter((r) => r.allowed).length, 3, "3 x 3 = 9 fits, a fourth would make 12");
+});
+
+test("rateLimit: an invalid cost throws instead of counting nothing", async () => {
+  const ok = { scope: "t-cost-bad", identifier: "a", limit: 5, windowSec: 60, nowSec: 7300 };
+  for (const cost of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 1_000_001, "3" as unknown as number]) {
+    await assert.rejects(rateLimit(db, { ...ok, cost }), /rateLimit: cost/, String(cost));
+  }
+  assert.deepEqual(await rateLimit(db, { ...ok, cost: 1_000_000 }), { allowed: false, retryAfterSec: 60 }, "the largest allowed cost is accepted");
 });
