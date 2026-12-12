@@ -29,13 +29,22 @@
   gap: 12px;
   min-width: 0;
   padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
+/* The title of the box is a small yellow pixel label, like the tags on the pages around the editor. */
 .limits legend {
-  padding: 0 0.4rem;
+  padding: 0.2rem 0.55rem 0.1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.25rem;
+  background: var(--sun);
+  color: var(--sun-fg);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   font-weight: 700;
 }
 
@@ -50,14 +59,35 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 1.5rem 10px 10px;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
+
+/* A strip of colored tape across the top of each starting point; the colors go round the QR's palette. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  height: 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--tape, var(--px-yellow));
+}
+
+.card:nth-child(6n + 1) { --tape: var(--px-red); }
+.card:nth-child(6n + 2) { --tape: var(--px-orange); }
+.card:nth-child(6n + 3) { --tape: var(--px-yellow); }
+.card:nth-child(6n + 4) { --tape: var(--px-green); }
+.card:nth-child(6n + 5) { --tape: var(--px-blue); }
+.card:nth-child(6n) { --tape: var(--px-violet); }
 
 .thumb {
   position: relative;
@@ -66,8 +96,8 @@
   container-type: size;
   overflow: hidden;
   border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  background: rgba(128, 128, 128, 0.15);
+  border: 2px solid var(--edge);
+  background: var(--accent-soft);
   pointer-events: none;
 }
 
@@ -84,9 +114,9 @@
 .strip button[aria-current="true"],
 .elementList button[aria-current="true"] {
   font-weight: 700;
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--sun);
+  border-color: var(--edge);
+  color: var(--sun-fg);
 }
 
 .stageWrap {
@@ -103,7 +133,7 @@
   width: min(100%, max(14rem, calc((100dvh - 14rem) * var(--ar))));
   aspect-ratio: var(--ar);
   border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 2px var(--edge), 6px 6px 0 var(--shadow-ink);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -136,15 +166,19 @@
   transform-origin: center;
 }
 
+/* The marks on the slide are ink with a yellow halo, so they can be seen on a light slide and on a dark one. */
 .hit:hover {
-  outline: 1px dashed rgba(37, 99, 235, 0.7);
+  outline: 2px dashed var(--edge);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px var(--sun);
 }
 
 .hitSelected,
 .hitSelected:hover {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--edge);
   outline-offset: 1px;
-  background: rgba(37, 99, 235, 0.07);
+  box-shadow: 0 0 0 4px var(--sun);
+  background: rgba(255, 207, 63, 0.12);
   cursor: move;
   touch-action: none;
 }
@@ -154,8 +188,8 @@
 .rotateHandle {
   position: absolute;
   box-sizing: border-box;
-  background: #fff;
-  border: 2px solid #2563eb;
+  background: var(--sun);
+  border: 2px solid var(--edge);
   touch-action: none;
 }
 
@@ -163,7 +197,7 @@
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 /* A bigger invisible target around each handle, for fingers. */
@@ -217,8 +251,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -256,14 +290,18 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--muted);
+  border-radius: 6px;
+  border: 2px solid var(--edge);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
 }
 
+/* The chosen color is pressed in and ringed. */
 .swatch[aria-pressed="true"] {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .customColor {
@@ -277,7 +315,8 @@
   width: 36px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--muted);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
   background: none;
 }
 
@@ -295,11 +334,16 @@
   padding: 0;
   font-size: 1.4rem;
   line-height: 1;
-  border-radius: 8px;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
 }
 
 .emojiButton[aria-pressed="true"] {
-  outline: 3px solid #2563eb;
+  background: var(--sun);
+  outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -325,7 +369,7 @@
   cursor: crosshair;
   /* a finger that draws must not scroll or zoom the page */
   touch-action: none;
-  outline: 2px dashed #2563eb;
+  outline: 2px dashed var(--edge);
   outline-offset: 3px;
 }
 
@@ -351,24 +395,38 @@
   justify-content: center;
   min-height: 2.25rem;
   padding: 0.25rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--foreground);
+  box-shadow: var(--shadow-sm);
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out,
+    background-color 120ms ease-out;
 }
 
-.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):hover:not(:disabled) {
-  border-color: var(--accent);
+.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):hover:not(:disabled),
+.emojiButton:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):active:not(:disabled),
+.emojiButton:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .elementList button {
@@ -379,13 +437,12 @@
 .editor button[type="submit"],
 .card button {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--edge);
   color: var(--accent-fg);
 }
 
 .editor button[type="submit"]:hover:not(:disabled),
 .card button:hover:not(:disabled) {
-  border-color: var(--accent);
   filter: brightness(1.08);
 }
 
@@ -400,7 +457,7 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--foreground);
@@ -408,7 +465,7 @@
 }
 
 .editor :where(input, select, textarea):hover {
-  border-color: var(--muted);
+  border-color: var(--accent);
 }
 
 .editor :where(input[type="range"]) {

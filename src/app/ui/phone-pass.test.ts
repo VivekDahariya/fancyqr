@@ -57,9 +57,9 @@ test("phone pass: fields, the save button, focus rings and the chosen state use 
   assert.match(css, /select, textarea\) \{[^}]*min-height:\s*2\.75rem/, "text boxes, menus and text areas are 44 px tall");
   assert.match(css, /:focus-visible \{\s*outline:\s*3px solid var\(--accent\)/, "a visible focus ring");
   const chosen = block(css, '.segment button[aria-pressed="true"],\n.strip button[aria-current="true"],\n.elementList button[aria-current="true"]') ?? "";
-  assert.match(chosen, /background:\s*var\(--accent-soft\)/, "the chosen button is clear without relying on a thicker outline");
-  assert.match(block(css, ".limits") ?? "", /border:\s*1px solid var\(--line\)/);
-  assert.match(block(css, ".swatch") ?? "", /border:\s*1px solid var\(--muted\)/, "the darkest color can be seen on a dark page");
+  assert.match(chosen, /background:\s*var\(--sun\)/, "the chosen button is filled in sun yellow, like every other pressed button on the site");
+  assert.match(block(css, ".limits") ?? "", /border:\s*2px solid var\(--edge\)/);
+  assert.match(block(css, ".swatch") ?? "", /border:\s*2px solid var\(--edge\)/, "every color, even the darkest, has an ink outline");
 });
 
 test("phone pass: the site's small buttons are a full thumb tall on a touch screen", async () => {

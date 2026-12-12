@@ -15,7 +15,7 @@
   container-type: size;
   overflow: hidden;
   border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 2px var(--edge), 6px 6px 0 var(--shadow-ink);
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -28,7 +28,7 @@
   gap: 12px;
 }
 
-/* The two arrows are round, thumb-sized buttons. */
+/* The two arrows are square, thumb-sized buttons with the site's hard shadow. */
 .nav button {
   display: inline-flex;
   align-items: center;
@@ -36,23 +36,35 @@
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--foreground);
+  box-shadow: var(--shadow-sm);
   font: inherit;
   font-size: 1.5rem;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
 }
 
 .nav button:hover:not(:disabled) {
-  border-color: var(--accent);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.nav button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .nav button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .nav button:focus-visible {
@@ -65,16 +77,18 @@
   gap: 6px;
 }
 
+/* One pixel square for each slide; the slide that is showing is filled in sun yellow. */
 .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.25;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  background: var(--surface);
 }
 
 .dotActive {
-  opacity: 0.85;
+  background: var(--sun);
 }
 
 .save {
