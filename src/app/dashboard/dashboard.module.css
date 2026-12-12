@@ -28,8 +28,14 @@
 }
 
 .empty {
+  display: grid;
+  justify-items: center;
   text-align: center;
   padding: 2rem 1rem;
+}
+
+.empty :global(.fq-art) {
+  margin-bottom: 0.5rem;
 }
 
 .empty p {
@@ -44,10 +50,49 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   min-width: 0;
+  padding-top: 1.7rem;
+}
+
+/* A strip of colored tape across the top of each surprise; the colors go round the QR's palette */
+.item::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  height: 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--tape, var(--px-yellow));
+}
+
+.item:nth-child(6n + 1) {
+  --tape: var(--px-red);
+}
+
+.item:nth-child(6n + 2) {
+  --tape: var(--px-orange);
+}
+
+.item:nth-child(6n + 3) {
+  --tape: var(--px-yellow);
+}
+
+.item:nth-child(6n + 4) {
+  --tape: var(--px-green);
+}
+
+.item:nth-child(6n + 5) {
+  --tape: var(--px-blue);
+}
+
+.item:nth-child(6n) {
+  --tape: var(--px-violet);
 }
 
 .top {
@@ -65,11 +110,15 @@
 
 .badge {
   flex: none;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0.2rem 0.55rem 0.1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+  background: var(--surface);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -87,8 +136,15 @@
 
 .bar {
   width: 100%;
-  height: 0.5rem;
-  accent-color: var(--accent);
+}
+
+.used + .bar,
+.item:has(.used) .bar {
+  --bar: var(--warn);
+}
+
+.item:has(.revoked) .bar {
+  --bar: var(--danger);
 }
 
 .stats {

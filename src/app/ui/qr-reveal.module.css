@@ -9,8 +9,9 @@
 .canvas {
   width: min(80vw, 60dvh, 420px);
   aspect-ratio: 1;
-  border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
   background: #fff;
 }
 

@@ -39,6 +39,7 @@
 
 html {
   height: 100%;
+  accent-color: var(--accent);
 }
 
 html,
@@ -417,6 +418,32 @@ body::after {
 .fq-confirm p {
   margin-bottom: 0.6rem;
   font-size: 0.95rem;
+}
+
+/* ---- Progress bars: chunky blocks in a boxed track. Set --bar on a parent to change the color. ---- */
+
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--surface);
+}
+
+progress::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, var(--bar, var(--accent)) 0 0.5rem, var(--surface) 0.5rem 0.625rem);
+}
+
+progress::-moz-progress-bar {
+  background: repeating-linear-gradient(90deg, var(--bar, var(--accent)) 0 0.5rem, var(--surface) 0.5rem 0.625rem);
 }
 
 /* ---- Cards ---- */

@@ -10,6 +10,7 @@ import { deleteSurpriseAction, revokeSurpriseAction } from "../actions/surprises
 import styles from "./dashboard.module.css";
 import { AutoRefresh } from "../ui/auto-refresh.tsx";
 import { ConfirmAction } from "../ui/confirm-action.tsx";
+import { PixelGift } from "../ui/pixel-art.tsx";
 import { StorageMeter } from "../ui/storage-meter.tsx";
 
 export const metadata = { title: "Dashboard - FancyQR" };
@@ -66,6 +67,7 @@ async function DashboardContent() {
       ) : null}
       {surprises.length === 0 ? (
         <div className={`fq-card ${styles.empty}`}>
+          <PixelGift confetti className="fq-art" />
           <p>You have not created any surprises yet.</p>
         </div>
       ) : (

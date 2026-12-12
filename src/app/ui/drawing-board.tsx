@@ -222,10 +222,12 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
               width: 36,
               height: 36,
               background: `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`,
-              border: color === i ? "3px solid var(--accent)" : "1px solid var(--line)",
-              borderRadius: 8,
-              outline: color === i ? "2px solid var(--background)" : "none",
-              outlineOffset: -5,
+              border: "2px solid var(--edge)",
+              borderRadius: 6,
+              outline: color === i ? "3px solid var(--accent)" : "none",
+              outlineOffset: 2,
+              boxShadow: color === i ? "none" : "2px 2px 0 var(--shadow-ink)",
+              transform: color === i ? "translate(2px, 2px)" : "none",
               cursor: "pointer",
             }}
           />
@@ -252,7 +254,7 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
         </button>
       </div>
 
-      <div style={{ position: "relative", width: "min(100%, 512px)", aspectRatio: "1 / 1", border: "1px solid var(--line)", borderRadius: 8, overflow: "hidden" }}>
+      <div style={{ position: "relative", width: "min(100%, 512px)", aspectRatio: "1 / 1", border: "2px solid var(--edge)", borderRadius: 6, overflow: "hidden" }}>
         <canvas
           ref={canvasRef}
           width={DRAWING_SIZE}

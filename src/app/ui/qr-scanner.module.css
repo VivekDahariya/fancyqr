@@ -19,8 +19,8 @@
   gap: 0.6rem;
   min-width: 0;
   padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -42,13 +42,18 @@
   min-height: 2.75rem;
   margin-right: 0.75rem;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
   color: var(--foreground);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.option input[type="file"]::file-selector-button:hover {
+  background: var(--accent-soft);
 }
 
 .option input[type="file"]:focus-visible {

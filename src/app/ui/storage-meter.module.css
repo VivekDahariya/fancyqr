@@ -20,8 +20,14 @@
 
 .bar {
   width: min(100%, 16rem);
-  height: 0.6rem;
-  accent-color: var(--accent);
+}
+
+.meter[data-level="near"] .bar {
+  --bar: var(--warn);
+}
+
+.meter[data-level="full"] .bar {
+  --bar: var(--danger);
 }
 
 .note {

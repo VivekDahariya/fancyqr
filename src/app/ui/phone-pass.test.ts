@@ -94,6 +94,6 @@ test("phone pass: every button on the scan screens has the site's button look, a
   const css = await read("qr-scanner.module.css");
   assert.match(block(css, ".scan") ?? "", /grid-template-columns:\s*minmax\(0, 1fr\)/, "the boxes can shrink to a narrow screen");
   assert.match(block(css, ".option") ?? "", /grid-template-columns:\s*minmax\(0, 1fr\)/);
-  assert.match(block(css, ".option") ?? "", /border:\s*1px solid var\(--line\)/);
+  assert.match(block(css, ".option") ?? "", /border:\s*2px solid var\(--edge\)/, "each way in is a box with the site's outline");
   assert.ok(block(css, '.option input[type="file"]::file-selector-button')?.includes("min-height: 2.75rem"), "the file button is thumb-sized");
 });

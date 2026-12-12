@@ -12,11 +12,25 @@
 }
 
 .frame {
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) + 0.25rem);
+  position: relative;
+  padding: 0.9rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: #ffffff;
   box-shadow: var(--shadow);
+}
+
+/* The QR picture is held on with a strip of tape, like the one on the home page */
+.frame::before {
+  content: "";
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 1.4rem;
+  transform: translateX(-50%) rotate(-4deg);
+  background: var(--sun);
+  border: 2px solid var(--edge);
 }
 
 .canvas {
