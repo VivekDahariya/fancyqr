@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PixelTicket } from "../ui/pixel-art.tsx";
 import { QrScanner } from "../ui/qr-scanner.tsx";
 
 export const metadata = {
@@ -9,7 +10,8 @@ export const metadata = {
 
 export default function ScanPage() {
   return (
-    <main id="main" className="fq-page">
+    <main id="main" className="fq-page fq-page-center">
+      <PixelTicket className="fq-art fq-art-center" />
       <h1>Scan a QR</h1>
       <p>
         <Link className="fq-back" href="/">Back to home</Link>

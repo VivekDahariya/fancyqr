@@ -48,6 +48,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Hidden would make the body a scroll container of its own, which stops anything sticky (the slide in the editor) from
+   staying in view; clip keeps the page from scrolling sideways without that. */
+@supports (overflow: clip) {
+  body {
+    overflow-x: clip;
+  }
+}
+
 body {
   min-height: 100%;
   display: flex;
@@ -146,8 +154,35 @@ body::after {
   flex: 1;
 }
 
-.fq-page-wide {
-  width: min(100%, 90rem);
+.fq-page-studio {
+  width: min(100%, 78rem);
+}
+
+/* A short page whose content sits in the middle (the scan page) */
+.fq-page-center {
+  text-align: center;
+}
+
+/* The title of a working page: the title and a line about it on the left, the way back on the right */
+.fq-pagehead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.fq-pagehead h1 {
+  margin-bottom: 0.35rem;
+}
+
+.fq-pagehead p {
+  margin-bottom: 0;
+}
+
+.fq-pagehead .fq-tag {
+  margin-bottom: 0.5rem;
 }
 
 .fq-page-narrow {
@@ -205,6 +240,10 @@ body::after {
   width: 6.5rem;
   height: auto;
   margin-bottom: 1rem;
+}
+
+.fq-art-center {
+  margin-inline: auto;
 }
 
 /* "Back to ..." links under a page title */

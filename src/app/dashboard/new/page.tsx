@@ -12,11 +12,17 @@ export const metadata = { title: "New surprise - FancyQR" };
 
 export default function NewSurprisePage() {
   return (
-    <main id="main" className="fq-page fq-page-wide">
-      <h1>Create a surprise</h1>
-      <p>
-        <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
-      </p>
+    <main id="main" className="fq-page fq-page-studio">
+      <div className="fq-pagehead">
+        <div>
+          <p className="fq-tag">New surprise</p>
+          <h1>Create a surprise</h1>
+          <p className="fq-muted">Pick a look, fill the slides, choose who can open it. Its QR comes next.</p>
+        </div>
+        <p>
+          <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
+        </p>
+      </div>
       {/* The cookie read happens inside this boundary so the shell can still prerender. */}
       <Suspense fallback={<p>Loading...</p>}>
         <NewSurpriseContent />

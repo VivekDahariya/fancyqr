@@ -176,7 +176,7 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
       <div className={styles.editor}>
         <section aria-labelledby="template-heading">
           <h2 id="template-heading">Choose a starting point</h2>
-          <p className={styles.hint}>You can change everything afterwards.</p>
+          <p className={styles.hint}>Pick one to start from. You can change everything afterwards.</p>
           <ul className={styles.templates}>
             {TEMPLATES.map((t) => {
               const preview = previews[t.id];
@@ -499,177 +499,198 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
       <input type="hidden" name="deck" value={JSON.stringify(deck)} />
       {existing ? <input type="hidden" name="id" value={existing.id} /> : null}
 
-      <div className={styles.field}>
-        <label htmlFor="title">Name (only you see this, on your dashboard)</label>
-        <input id="title" name="title" type="text" required maxLength={limits.titleMax} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <div className={`${styles.box} ${styles.nameBox}`}>
+        <div className={styles.field}>
+          <label htmlFor="title">Name (only you see this, on your dashboard)</label>
+          <input id="title" name="title" type="text" required maxLength={limits.titleMax} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
       </div>
 
-      <fieldset className={styles.lockable} disabled={drawing !== null}>
-      <div className={styles.field}>
-        <span id="shape-label">Slide shape</span>
-        <div className={styles.segment} role="group" aria-labelledby="shape-label">
-          {RATIOS.map((r) => (
-            <button key={r} type="button" aria-pressed={deck.ratio === r} onClick={() => onRatio(r)}>
-              {r} {RATIO_LABELS[r]}
-            </button>
-          ))}
-        </div>
-        <span className={styles.hint}>Every slide has the same shape. A shorter shape shrinks what is on the slides to fit; switch straight back and everything returns exactly.</span>
-      </div>
-      <div className={styles.field}>
-        <span id="transition-label">How slides change</span>
-        <div className={styles.segment} role="group" aria-labelledby="transition-label" data-testid="transition-choice">
-          {TRANSITIONS.map((t) => (
-            <button key={t} type="button" aria-pressed={(deck.transition ?? "none") === t} onClick={() => onTransition(t)}>
-              {TRANSITION_LABELS[t]}
-            </button>
-          ))}
-        </div>
-        <span className={styles.hint}>How the next slide arrives when someone taps or swipes. People who choose reduced motion on their device see no animation.</span>
-      </div>
-      </fieldset>
-
-      <div className={styles.stageWrap}>
-        <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
-          <div className={styles.clip}>
-            <SlideCanvas key={current} deck={deck} slide={slide} mediaSrc={editorMediaSrc} />
+      <div className={styles.workspace}>
+        {/* The slide and the strip of slides stay in view on a wide screen while the controls beside them scroll. */}
+        <div className={styles.stageCol}>
+          <div className={styles.stageWrap}>
+            <div className={styles.stage} style={{ "--ar": aspectOf(deck.ratio) } as CSSProperties} role="group" aria-label={`Slide ${current + 1} of ${count}`} data-testid="editor-stage">
+              <div className={styles.clip}>
+                <SlideCanvas key={current} deck={deck} slide={slide} mediaSrc={editorMediaSrc} />
+              </div>
+              {drawing === null ? (
+                <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
+              ) : (
+                <DrawLayer strokes={drawing} color={penColor} widthPercent={penPercent} ratio={deck.ratio} blocked={canAddStroke(deck, drawing)} onPath={onPenPath} />
+              )}
+            </div>
           </div>
+
+          <fieldset className={`${styles.lockable} ${styles.box}`} disabled={drawing !== null}>
+            <div className={styles.field}>
+              <span id="slides-label">Slides</span>
+              <div className={styles.strip} role="group" aria-labelledby="slides-label">
+                {deck.slides.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-current={i === current ? "true" : undefined}
+                    onClick={() => {
+                      setCurrent(i);
+                      setSelectedId(null);
+                      setPending(null);
+                    }}
+                  >
+                    Slide {i + 1}
+                  </button>
+                ))}
+                <button type="button" onClick={onAdd} disabled={count >= LIMITS.slides}>
+                  Add slide
+                </button>
+              </div>
+              <span role="status" className={styles.hint}>
+                {count} of {LIMITS.slides} slides
+              </span>
+              <div className={styles.row}>
+                {pending === "remove" ? (
+                  <span role="group" aria-label="Confirm removing the slide">
+                    Remove slide {current + 1}?{" "}
+                    <button type="button" onClick={onRemove}>
+                      Yes, remove it
+                    </button>{" "}
+                    <button type="button" onClick={() => setPending(null)}>
+                      Keep it
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" disabled={count <= 1} onClick={() => setPending("remove")}>
+                    Remove slide {current + 1}
+                  </button>
+                )}
+                {existing ? null : pending === "reset" ? (
+                  <span role="group" aria-label="Confirm starting over">
+                    Start over and lose your slides?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeck(null);
+                        setVariants({});
+                        setDrawing(null);
+                        setSelectedId(null);
+                        setPending(null);
+                      }}
+                    >
+                      Yes, start over
+                    </button>{" "}
+                    <button type="button" onClick={() => setPending(null)}>
+                      Keep working
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setPending("reset")}>
+                    Start over
+                  </button>
+                )}
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <div className={styles.controlsCol}>
+          <fieldset className={`${styles.lockable} ${styles.box}`} disabled={drawing !== null}>
+            <h2 className={styles.cardTitle}>Shape and motion</h2>
+            <div className={styles.field}>
+              <span id="shape-label">Slide shape</span>
+              <div className={styles.segment} role="group" aria-labelledby="shape-label">
+                {RATIOS.map((r) => (
+                  <button key={r} type="button" aria-pressed={deck.ratio === r} onClick={() => onRatio(r)}>
+                    {r} {RATIO_LABELS[r]}
+                  </button>
+                ))}
+              </div>
+              <span className={styles.hint}>All slides share one shape. Pick a shorter one and what is on them shrinks to fit; switch straight back and everything returns exactly as it was.</span>
+            </div>
+            <div className={styles.field}>
+              <span id="transition-label">How slides change</span>
+              <div className={styles.segment} role="group" aria-labelledby="transition-label" data-testid="transition-choice">
+                {TRANSITIONS.map((t) => (
+                  <button key={t} type="button" aria-pressed={(deck.transition ?? "none") === t} onClick={() => onTransition(t)}>
+                    {TRANSITION_LABELS[t]}
+                  </button>
+                ))}
+              </div>
+              <span className={styles.hint}>How the next slide arrives when someone taps or swipes. People who choose reduced motion on their device see no animation.</span>
+            </div>
+          </fieldset>
+
           {drawing === null ? (
-            <StageOverlay slide={slide} selectedId={selected?.id ?? null} onSelect={setSelectedId} onGeometry={onGeometry} />
+            <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onPickPicture={onPickPicture} onPickVideo={onPickVideo} uploading={uploading} progress={progress} uploadError={uploadError} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
           ) : (
-            <DrawLayer strokes={drawing} color={penColor} widthPercent={penPercent} ratio={deck.ratio} blocked={canAddStroke(deck, drawing)} onPath={onPenPath} />
+            <DrawPanel
+              color={penColor}
+              percent={penPercent}
+              strokeCount={drawing.length}
+              blocked={canAddStroke(deck, drawing)}
+              onColor={setPenColor}
+              onPercent={(p) => setPenPercent(clampPen(p))}
+              onUndo={() => setDrawing(drawing.slice(0, -1))}
+              onClear={() => setDrawing([])}
+              onDone={onDrawDone}
+              onCancel={() => setDrawing(null)}
+            />
           )}
+
+          <fieldset className={styles.lockable} disabled={drawing !== null}>
+            <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} onPickPicture={onPickBackgroundPicture} uploading={uploading} pictureError={backgroundPictureError} />
+          </fieldset>
         </div>
       </div>
 
-      <fieldset className={styles.lockable} disabled={drawing !== null}>
-      <div className={styles.field}>
-        <span id="slides-label">Slides</span>
-        <div className={styles.strip} role="group" aria-labelledby="slides-label">
-          {deck.slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-current={i === current ? "true" : undefined}
-              onClick={() => {
-                setCurrent(i);
-                setSelectedId(null);
-                setPending(null);
-              }}
-            >
-              Slide {i + 1}
+      <div className={styles.finish}>
+        <fieldset className={styles.lockable} disabled={drawing !== null}>
+          <fieldset className={styles.limits}>
+            <legend>Who can open it</legend>
+            <div className={styles.limitFields}>
+              <div className={styles.field}>
+                <label htmlFor="maxScans">Total views allowed</label>
+                <input id="maxScans" name="maxScans" type="number" required min={1} max={limits.maxScans} step={1} value={maxScans} onChange={(e) => setMaxScans(e.target.value)} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="maxScansPerDevice">Views allowed per device</label>
+                <input id="maxScansPerDevice" name="maxScansPerDevice" type="number" required min={1} max={limits.maxScans} step={1} value={maxScansPerDevice} onChange={(e) => setMaxScansPerDevice(e.target.value)} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="maxViewers">Different devices allowed</label>
+                <input id="maxViewers" name="maxViewers" type="number" required min={1} max={limits.maxViewers} step={1} value={maxViewers} onChange={(e) => setMaxViewers(e.target.value)} />
+              </div>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="allowDownload">
+                <input id="allowDownload" name="allowDownload" type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let viewers save it to their device
+              </label>
+              <span className={styles.hint}>Viewers get a button that saves the whole surprise as one file they can open later, with its slides, pictures and videos. A saved copy stays on their device: deleting or revoking the surprise later cannot take it back. If this is off, there is no save button, but a screenshot or screen recording cannot be stopped.</span>
+            </div>
+          </fieldset>
+        </fieldset>
+
+        <div className={`${styles.box} ${styles.submitCard}`}>
+          <StorageMeter usage={usage} />
+          <fieldset className={styles.lockable} disabled={drawing !== null}>
+            {problem ? (
+              <p className={styles.problem} data-testid="deck-problem">
+                {problem}
+              </p>
+            ) : null}
+            {existing ? (
+              <p className={styles.hint} data-testid="edit-reset-notice">
+                Saving starts the count again: the {existing.scansUsed} {existing.scansUsed === 1 ? "view" : "views"} used and the {existing.viewersUsed} {existing.viewersUsed === 1 ? "device" : "devices"} seen so far are cleared, so people can open it again within the limits above. The QR stays the same.
+              </p>
+            ) : (
+              <p className={styles.hint}>Next up: you will draw the QR that opens it.</p>
+            )}
+            {state?.error ? <p role="alert">{state.error}</p> : null}
+            <button type="submit" disabled={submitting || problem !== null}>
+              {existing ? (submitting ? "Saving..." : "Save changes") : submitting ? "Creating..." : "Create surprise"}
             </button>
-          ))}
-          <button type="button" onClick={onAdd} disabled={count >= LIMITS.slides}>
-            Add slide
-          </button>
-        </div>
-        <span role="status" className={styles.hint}>
-          {count} of {LIMITS.slides} slides
-        </span>
-        <div className={styles.row}>
-          {pending === "remove" ? (
-            <span role="group" aria-label="Confirm removing the slide">
-              Remove slide {current + 1}?{" "}
-              <button type="button" onClick={onRemove}>
-                Yes, remove it
-              </button>{" "}
-              <button type="button" onClick={() => setPending(null)}>
-                Keep it
-              </button>
-            </span>
-          ) : (
-            <button type="button" disabled={count <= 1} onClick={() => setPending("remove")}>
-              Remove slide {current + 1}
-            </button>
-          )}
-          {existing ? null : pending === "reset" ? (
-            <span role="group" aria-label="Confirm starting over">
-              Start over and lose your slides?{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setDeck(null);
-                  setVariants({});
-                  setDrawing(null);
-                  setSelectedId(null);
-                  setPending(null);
-                }}
-              >
-                Yes, start over
-              </button>{" "}
-              <button type="button" onClick={() => setPending(null)}>
-                Keep working
-              </button>
-            </span>
-          ) : (
-            <button type="button" onClick={() => setPending("reset")}>
-              Start over
-            </button>
-          )}
+          </fieldset>
         </div>
       </div>
-      </fieldset>
-
-      {drawing === null ? (
-        <ElementPanel deck={deck} slideIndex={current} selected={selected} onSelect={setSelectedId} onAddText={onAddText} onText={onText} onLayer={onLayer} onTransform={onTransform} onStyle={onStyle} onAddShape={onAddShape} onAddEmoji={onAddEmoji} onStartDraw={onStartDraw} onPickPicture={onPickPicture} onPickVideo={onPickVideo} uploading={uploading} progress={progress} uploadError={uploadError} onDrawColor={onDrawColor} onShapeStyle={onShapeStyle} onEmoji={onEmoji} onDelete={onDelete} />
-      ) : (
-        <DrawPanel
-          color={penColor}
-          percent={penPercent}
-          strokeCount={drawing.length}
-          blocked={canAddStroke(deck, drawing)}
-          onColor={setPenColor}
-          onPercent={(p) => setPenPercent(clampPen(p))}
-          onUndo={() => setDrawing(drawing.slice(0, -1))}
-          onClear={() => setDrawing([])}
-          onDone={onDrawDone}
-          onCancel={() => setDrawing(null)}
-        />
-      )}
-
-      <StorageMeter usage={usage} />
-
-      <fieldset className={styles.lockable} disabled={drawing !== null}>
-      <BackgroundPanel deck={deck} slideIndex={current} onBackground={onBackground} onBackgroundAll={onBackgroundAll} onPickPicture={onPickBackgroundPicture} uploading={uploading} pictureError={backgroundPictureError} />
-
-      <fieldset className={styles.limits}>
-        <legend>Who can open it</legend>
-        <div className={styles.field}>
-          <label htmlFor="maxScans">Total views allowed</label>
-          <input id="maxScans" name="maxScans" type="number" required min={1} max={limits.maxScans} step={1} value={maxScans} onChange={(e) => setMaxScans(e.target.value)} />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="maxScansPerDevice">Views allowed per device</label>
-          <input id="maxScansPerDevice" name="maxScansPerDevice" type="number" required min={1} max={limits.maxScans} step={1} value={maxScansPerDevice} onChange={(e) => setMaxScansPerDevice(e.target.value)} />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="maxViewers">Different devices allowed</label>
-          <input id="maxViewers" name="maxViewers" type="number" required min={1} max={limits.maxViewers} step={1} value={maxViewers} onChange={(e) => setMaxViewers(e.target.value)} />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="allowDownload">
-            <input id="allowDownload" name="allowDownload" type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let viewers save it to their device
-          </label>
-          <span className={styles.hint}>Viewers get a button that saves the whole surprise as one file they can open later, with its slides, pictures and videos. A saved copy stays on their device: deleting or revoking the surprise later cannot take it back. If this is off, there is no save button, but a screenshot or screen recording cannot be stopped.</span>
-        </div>
-      </fieldset>
-
-      {problem ? (
-        <p className={styles.problem} data-testid="deck-problem">
-          {problem}
-        </p>
-      ) : null}
-      {existing ? (
-        <p className={styles.hint} data-testid="edit-reset-notice">
-          Saving starts the count again: the {existing.scansUsed} {existing.scansUsed === 1 ? "view" : "views"} used and the {existing.viewersUsed} {existing.viewersUsed === 1 ? "device" : "devices"} seen so far are cleared, so people can open it again within the limits above. The QR stays the same.
-        </p>
-      ) : null}
-      {state?.error ? <p role="alert">{state.error}</p> : null}
-      <button type="submit" disabled={submitting || problem !== null}>
-        {existing ? (submitting ? "Saving..." : "Save changes") : submitting ? "Creating..." : "Create surprise"}
-      </button>
-      </fieldset>
     </form>
   );
 }

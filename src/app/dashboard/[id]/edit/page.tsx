@@ -16,11 +16,17 @@ export const metadata = {
 
 export default function EditSurprisePage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main id="main" className="fq-page fq-page-wide">
-      <h1>Edit surprise</h1>
-      <p>
-        <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
-      </p>
+    <main id="main" className="fq-page fq-page-studio">
+      <div className="fq-pagehead">
+        <div>
+          <p className="fq-tag">Editing</p>
+          <h1>Edit surprise</h1>
+          <p className="fq-muted">Change the slides or the limits. The QR itself stays the same.</p>
+        </div>
+        <p>
+          <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
+        </p>
+      </div>
       {/* Reading the cookie and the route params both happen inside this boundary. */}
       <Suspense fallback={<p>Loading...</p>}>
         <EditContent params={params} />

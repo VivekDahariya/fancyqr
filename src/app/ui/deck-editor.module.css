@@ -1,8 +1,8 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  max-width: 720px;
+  gap: 1.25rem;
+  width: 100%;
 }
 
 .field {
@@ -53,9 +53,9 @@
 .templates {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: 14px;
-  margin-top: 12px;
+  margin: 12px 0 1rem;
 }
 
 .card {
@@ -231,6 +231,10 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 1.25rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .elementList {
@@ -253,7 +257,7 @@
   padding: 12px;
   border: 2px solid var(--edge);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--accent-soft);
 }
 
 .inspector textarea {
@@ -384,6 +388,106 @@
   height: 100%;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* ---- the layout of the editor ----
+   The name on top; then the slide (with its strip of slides) beside the controls that shape it; then who can open it and the
+   button that saves. On a phone it is one column in that same order, so reading order and tab order are the same. */
+.box,
+.lockable.box {
+  padding: 1.25rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.lockable.box {
+  gap: 14px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.stageCol,
+.controlsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.stageCol {
+  gap: 0.75rem;
+}
+
+/* Each card's title has a little colored pixel in front, going round the QR's colors. */
+.editor .panel h2,
+.editor .cardTitle {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.editor .panel h2::before,
+.editor .cardTitle::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.55rem;
+  border: 2px solid var(--edge);
+  background: var(--tape, var(--px-yellow));
+  vertical-align: 0.05em;
+}
+
+.controlsCol > :nth-child(1) { --tape: var(--px-orange); }
+.controlsCol > :nth-child(2) { --tape: var(--px-blue); }
+.controlsCol > :nth-child(3) { --tape: var(--px-green); }
+
+.finish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.limitFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 12px;
+}
+
+.submitCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* On a wide screen the slide stays in view while the controls scroll, and the limits sit beside the save button. */
+@media (min-width: 62rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* Just under the site's header, which stays at the top of the window. */
+  .stageCol {
+    position: sticky;
+    top: 4.75rem;
+  }
+
+  /* Room is kept for the strip of slides under it, so the whole column fits the window. */
+  .stage {
+    width: min(100%, max(14rem, calc((100dvh - 22rem) * var(--ar))));
+  }
+
+  .finish {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: 1.5rem;
+  }
 }
 
 /* ---- the controls, drawn like the rest of the site ----

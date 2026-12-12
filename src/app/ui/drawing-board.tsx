@@ -203,8 +203,8 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
   return (
     <div>
       <p>
-        Draw the picture that will be your QR, or start from a picture of your own. It is 64 x 64 squares, 8 colors. Nobody else
-        can use a drawing that is already taken.
+        Draw the picture that will be your QR, or start from a photo of your own. The canvas is 64 x 64 squares in 8 colors,
+        and every drawing can only belong to one surprise: if someone has already used yours, change it a little.
       </p>
 
       <PhotoImport onUse={usePicture} />

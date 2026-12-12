@@ -6,11 +6,26 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 32rem;
+  margin-inline: auto;
 }
 
-.intro {
+.scan .intro {
+  margin: 0 0 0.25rem;
+  color: var(--foreground);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.scan .caption {
   margin: 0;
   color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.scan .fine {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .option {
@@ -25,6 +40,7 @@
 }
 
 .option label {
+  display: block;
   font-weight: 600;
 }
 
@@ -33,6 +49,7 @@
 }
 
 .option input[type="file"] {
+  justify-self: center;
   max-width: 100%;
   color: var(--foreground);
   font: inherit;

@@ -68,7 +68,7 @@ async function DashboardContent() {
       {surprises.length === 0 ? (
         <div className={`fq-card ${styles.empty}`}>
           <PixelGift confetti className="fq-art" />
-          <p>You have not created any surprises yet.</p>
+          <p>Nothing is wrapped yet. Make your first surprise and it will show up here.</p>
         </div>
       ) : (
         <ul className={styles.list}>

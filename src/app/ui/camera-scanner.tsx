@@ -167,11 +167,11 @@ export function CameraScanner({ onFound, onClose }: Props) {
 
   let message = "Starting the camera...";
   if (status === "scanning") {
-    if (locked) message = "Got it. Opening...";
+    if (locked) message = "Got it! Opening your surprise...";
     else if (box) message = "Hold steady...";
-    else if (tip === 0) message = "Point the camera at the QR.";
+    else if (tip === 0) message = "Hold the QR up in front of the camera.";
     else if (tip === 1) message = "Move closer: the QR should fill about half of the picture. Hold it steady.";
-    else message = "Still looking. Good light and a flat, uncovered QR help. You can also upload the QR image.";
+    else message = "Still looking. A bit more light and a flat, uncovered QR help. Or choose the QR image instead.";
   }
 
   return (

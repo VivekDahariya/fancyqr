@@ -17,10 +17,15 @@ export const metadata = {
 export default function QrPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main id="main" className="fq-page">
-      <h1>Your QR</h1>
-      <p>
-        <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
-      </p>
+      <div className="fq-pagehead">
+        <div>
+          <h1>Your QR</h1>
+          <p className="fq-muted">This picture is the only key to your surprise. Draw it once, then hand it over.</p>
+        </div>
+        <p>
+          <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
+        </p>
+      </div>
       {/* Reading the cookie and the route params both happen inside this boundary. */}
       <Suspense fallback={<p>Loading...</p>}>
         <QrContent params={params} />

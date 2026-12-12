@@ -9,7 +9,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <main id="main" className="fq-page fq-page-narrow">
       <PixelGift confetti className="fq-art" />
       <h1>Something went wrong</h1>
-      <p className="fq-muted">The page could not be shown. You can try again, or go back to the home page.</p>
+      <p className="fq-muted">That page did not load. You can try again, or head back to the home page.</p>
       <div className="fq-btn-row">
         <button type="button" onClick={reset} className="fq-btn fq-btn-primary">
           Try again

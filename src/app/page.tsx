@@ -12,8 +12,8 @@ export default function Home() {
             Surprises you can only open with a <span className={styles.nowrap}>one-of-a-kind</span> <span className={styles.hl}>picture QR</span>.
           </h1>
           <p className={styles.lead}>
-            Make a surprise for someone, draw its QR by hand, and give them the picture. There is no link to forward: the
-            picture is the only key.
+            Write it, photograph it, film it, then lock it behind a QR you draw yourself. Whoever holds the picture holds
+            the key; there is no link to forward.
           </p>
           <div className="fq-btn-row">
             <Link href="/scan" className="fq-btn fq-btn-primary">
@@ -40,21 +40,21 @@ export default function Home() {
             1
           </span>
           <h3>Make a surprise</h3>
-          <p>Build up to five slides with your words, photos, videos, shapes and drawings.</p>
+          <p>Fill up to five slides with your words, photos, videos, shapes and doodles.</p>
         </li>
         <li className={`fq-card ${styles.step} ${styles.stepTwo}`}>
           <span className={styles.num} aria-hidden="true">
             2
           </span>
           <h3>Draw its QR</h3>
-          <p>Paint your own pixel picture. It turns into a QR that only works on this site.</p>
+          <p>Paint a pixel picture of your own, or start from a photo. It becomes a QR that only works here.</p>
         </li>
         <li className={`fq-card ${styles.step} ${styles.stepThree}`}>
           <span className={styles.num} aria-hidden="true">
             3
           </span>
           <h3>Hand it over</h3>
-          <p>Send the image. Your friend picks Scan QR, points the camera at it, and the surprise opens.</p>
+          <p>Send the image. Your friend taps Scan QR, shows it to the camera, and the surprise opens.</p>
         </li>
       </ol>
 
@@ -65,8 +65,8 @@ export default function Home() {
         <div className={styles.promiseBody}>
           <h2 id="control">You stay in control</h2>
           <p>
-            There is no link to forward: the picture is the only way in. You choose how many times it can be opened, on
-            how many devices, and whether it can be saved.
+            You decide how many times it can open, on how many devices, and whether it can be saved. Changed your mind?
+            Revoke it and it stays closed for good.
           </p>
           <ul className={styles.limits} aria-label="What you can limit">
             <li>Total views</li>

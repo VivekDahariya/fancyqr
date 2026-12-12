@@ -9,7 +9,7 @@ export default function NotFound() {
     <main id="main" className="fq-page fq-page-narrow">
       <PixelGift confetti className="fq-art" />
       <h1>This page could not be found</h1>
-      <p className="fq-muted">The address may be mistyped, or the page may have been removed.</p>
+      <p className="fq-muted">This page is not here. The address may be mistyped, or the page may have been taken down.</p>
       <div className="fq-btn-row">
         <Link href="/" className="fq-btn fq-btn-primary">
           Go to the home page

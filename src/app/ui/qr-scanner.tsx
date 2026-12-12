@@ -126,14 +126,12 @@ export function QrScanner() {
 
   return (
     <div className={scanStyles.scan}>
-      <p className={scanStyles.intro}>
-        Scan the QR with your camera, or choose the QR image you were sent. Opening a surprise uses one of its limited
-        views. The picture is read inside your browser; only the secret code in it is sent to the server.
-      </p>
+      <p className={scanStyles.intro}>Someone made you a surprise. Show us the key and it opens.</p>
       <div className={scanStyles.option}>
         <button type="button" className="fq-btn fq-btn-primary" disabled={busy} onClick={() => setPhase({ kind: "camera" })}>
           Scan with camera
         </button>
+        <p className={scanStyles.caption}>Hold the QR up to your camera.</p>
       </div>
       <div className={scanStyles.option}>
         <label htmlFor="qr-file">QR image: </label>
@@ -148,9 +146,14 @@ export function QrScanner() {
             if (file) void handleFile(file);
           }}
         />
+        <p className={scanStyles.caption}>Got it as a picture? Choose the file you were sent.</p>
       </div>
       {phase.kind === "reading" ? <p role="status">Reading the image...</p> : null}
       {phase.kind === "error" ? <p role="alert" className="fq-error">{phase.message}</p> : null}
+      <p className={scanStyles.fine}>
+        Each time a surprise opens, one of its views is used. Your picture is read right here in your browser; only the
+        secret code inside it is sent to our server.
+      </p>
     </div>
   );
 }
