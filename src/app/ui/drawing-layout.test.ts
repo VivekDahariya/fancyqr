@@ -28,3 +28,11 @@ test("drawing board: two columns only when the board itself is wide enough, one 
   assert.match(wide, /"canvas controls"\s*"canvas finish"/, "canvas on the left, tools over save on the right");
   assert.match(wide, /width:\s*min\(100%, 40rem, calc\(100dvh - [0-9.]+rem\)\)/, "the canvas is as large as fits the window");
 });
+
+test("photo import: the sliders go two to a row by the width of their own panel, not of the window", async () => {
+  const css = await read("src/app/ui/photo-import.module.css");
+  assert.match(css, /\.panel\s*\{[^}]*container-type:\s*inline-size/, "the panel measures itself");
+  assert.doesNotMatch(css, /@media[^{]*min-width[^{]*\{\s*\.sliders/, "a window width said nothing about the room in a narrow column");
+  assert.match(css, /@container \(min-width: 40rem\)\s*\{\s*\.sliders\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
+  assert.match(css, /\.slider\s*\{[^}]*grid-template-columns:\s*7rem 1fr 3\.5rem/);
+});
