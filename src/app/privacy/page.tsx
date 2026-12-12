@@ -37,6 +37,12 @@ export default function PrivacyPage() {
         surprise within those limits, so share it only with the person it is for.
       </p>
 
+      <h2>Pictures you turn into a QR drawing</h2>
+      <p>
+        When you start a QR drawing from a picture on your device, the picture is read and turned into the 64 x 64 squares inside
+        your browser. The picture itself is not uploaded; only the finished drawing is saved, like any other drawing.
+      </p>
+
       <h2>Cookies</h2>
       <ul>
         <li>

@@ -1,0 +1,116 @@
+.panel {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.views {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.view {
+  margin: 0;
+  width: min(100%, 256px);
+}
+
+.view figcaption {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.result {
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: grab;
+}
+
+.result[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.sliders {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 24px;
+  margin: 8px 0 12px;
+}
+
+@media (min-width: 40rem) {
+  .sliders {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 7rem 1fr 3.5rem;
+  gap: 8px;
+  align-items: center;
+}
+
+.slider input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.slider output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: right;
+}
+
+.looks {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.looks legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.look {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 18rem;
+}
+
+.look input {
+  margin-top: 0.25rem;
+  accent-color: var(--accent);
+}
+
+.hint {
+  margin: 4px 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}

@@ -5,6 +5,7 @@ import { checkDrawingAction, replaceQrAction, saveDrawingAction, type SaveDrawin
 import { drawingToString } from "../../lib/pixelqr/codec.ts";
 import { DRAWING_CELLS, DRAWING_SIZE } from "../../lib/pixelqr/layout.ts";
 import { PALETTE } from "../../lib/pixelqr/palette.ts";
+import { PhotoImport } from "./photo-import.tsx";
 
 // Same order as PALETTE: the digit a cell stores is its index here.
 const COLOR_NAMES = ["White", "Black", "Red", "Green", "Blue", "Orange", "Yellow", "Violet"];
@@ -177,6 +178,12 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
     setHistory(history.slice(0, -1));
   }
 
+  // A picture turned into a drawing replaces the board, and Undo brings the old board back.
+  function usePicture(next: Uint8Array) {
+    pushHistory();
+    setCells(next);
+  }
+
   function clearAll() {
     pushHistory();
     setCells(new Uint8Array(DRAWING_CELLS).fill(WHITE_CELL));
@@ -196,9 +203,11 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
   return (
     <div>
       <p>
-        Draw the picture that will be your QR. It is 64 x 64 squares, 8 colors. Nobody else can use
-        a drawing that is already taken.
+        Draw the picture that will be your QR, or start from a picture of your own. It is 64 x 64 squares, 8 colors. Nobody else
+        can use a drawing that is already taken.
       </p>
+
+      <PhotoImport onUse={usePicture} />
 
       <div role="group" aria-label="Colors" style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "8px 0" }}>
         {PALETTE.map((rgb, i) => (
