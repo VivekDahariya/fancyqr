@@ -47,7 +47,12 @@
 .nav {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
+}
+
+/* A header button never wraps its words; on a narrow phone the buttons shrink a little instead. */
+.nav :global(.fq-btn) {
+  white-space: nowrap;
 }
 
 .navForm {
@@ -74,6 +79,15 @@
 @media (max-width: 30rem) {
   .brandText {
     display: none;
+  }
+
+  .nav {
+    gap: 0.35rem;
+  }
+
+  .nav :global(.fq-btn) {
+    padding-inline: 0.55rem;
+    font-size: 0.85rem;
   }
 }
 

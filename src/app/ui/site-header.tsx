@@ -11,7 +11,7 @@ async function AccountLinks() {
   if (user) {
     return (
       <>
-        <Link href="/dashboard" className="fq-btn fq-btn-quiet fq-btn-small">
+        <Link href="/dashboard" className="fq-btn fq-btn-small">
           Dashboard
         </Link>
         <form action={logoutAction} className={styles.navForm}>
@@ -24,7 +24,7 @@ async function AccountLinks() {
   }
   return (
     <>
-      <Link href="/login" className="fq-btn fq-btn-quiet fq-btn-small">
+      <Link href="/login" className="fq-btn fq-btn-small">
         Log in
       </Link>
       <Link href="/signup" className="fq-btn fq-btn-primary fq-btn-small">
@@ -46,7 +46,7 @@ export function SiteHeader() {
           <span className={styles.brandText}>FancyQR</span>
         </Link>
         <nav className={styles.nav} aria-label="Main">
-          <Link href="/scan" className="fq-btn fq-btn-quiet fq-btn-small">
+          <Link href="/scan" className="fq-btn fq-btn-small">
             Scan a QR
           </Link>
           <Suspense fallback={null}>

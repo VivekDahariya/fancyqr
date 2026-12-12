@@ -69,6 +69,11 @@
   background: var(--surface);
 }
 
+/* The button sits at the foot of every card, so they line up across a row whatever the words above take. */
+.card > button {
+  margin-top: auto;
+}
+
 /* A strip of colored tape across the top of each starting point; the colors go round the QR's palette. */
 .card::before {
   content: "";
