@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "../../../../db/index.ts";
@@ -7,6 +6,7 @@ import { getStorageUsage } from "../../../../lib/media/usage-query.ts";
 import { getOwnedDeck } from "../../../../lib/surprises/owned-deck.ts";
 import { MAX_SCANS_LIMIT, MAX_VIEWERS_LIMIT, TITLE_MAX } from "../../../../lib/surprises/validation.ts";
 import { DeckEditor } from "../../../ui/deck-editor.tsx";
+import { PageHead } from "../../../ui/page-head.tsx";
 
 export const metadata = {
   title: "Edit surprise - FancyQR",
@@ -17,16 +17,6 @@ export const metadata = {
 export default function EditSurprisePage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main id="main" className="fq-page fq-page-studio">
-      <div className="fq-pagehead">
-        <div>
-          <p className="fq-tag">Editing</p>
-          <h1>Edit surprise</h1>
-          <p className="fq-muted">Change the slides or the limits. The QR itself stays the same.</p>
-        </div>
-        <p>
-          <Link className="fq-back" href="/dashboard">Back to dashboard</Link>
-        </p>
-      </div>
       {/* Reading the cookie and the route params both happen inside this boundary. */}
       <Suspense fallback={<p>Loading...</p>}>
         <EditContent params={params} />
@@ -44,7 +34,12 @@ async function EditContent({ params }: { params: Promise<{ id: string }> }) {
   const owned = await getOwnedDeck(db, user.id, id);
   if (!owned) notFound(); // missing and someone else's look the same
   if (owned.status === "not_editable") {
-    return <p>This surprise was made with the old form and cannot be edited here.</p>;
+    return (
+      <>
+        <PageHead kind="edit" />
+        <p>This surprise was made with the old form and cannot be edited here.</p>
+      </>
+    );
   }
   const storage = await getStorageUsage(db, user.id);
   return (

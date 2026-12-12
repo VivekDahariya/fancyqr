@@ -157,6 +157,7 @@ body::after {
 
 .fq-page-studio {
   width: min(100%, 78rem);
+  padding-top: 1rem;
 }
 
 /* A short page whose content sits in the middle (the scan page) */

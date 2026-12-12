@@ -396,8 +396,9 @@
 }
 
 /* ---- the layout of the editor ----
-   The name on top; then the slide (with its strip of slides) beside the controls that shape it; then who can open it and the
-   button that saves. On a phone it is one column in that same order, so reading order and tab order are the same. */
+   A studio that fits one screen. The title, the name and the way on sit in one row; under it the slide is in the middle with its
+   slides and the storage below it, the shapes are in a rail on its left, and what to add, the slide's settings and the
+   selected element are in a rail on its right. On a phone it is one column: the slide first, then its tools. */
 .box,
 .lockable.box {
   padding: 1.25rem;
@@ -411,33 +412,81 @@
 }
 
 .workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.stageCol,
-.controlsCol {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   min-width: 0;
 }
 
-.stageCol {
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+}
+
+.head h1.headTitle {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.nameField {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  min-width: 0;
+}
+
+.nameField label {
+  font-weight: 700;
+}
+
+.stageCol,
+.rail {
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.rail:empty {
+  display: none;
+}
+
+.slidesCard {
+  padding: 0.75rem 1rem;
+}
+
+.slidesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.spacer {
+  flex: 1 1 0;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Each card's title has a little colored pixel in front, going round the QR's colors. */
-.editor .panel h2,
-.editor .cardTitle {
+.editor .panel h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.05rem;
 }
 
-.editor .panel h2::before,
-.editor .cardTitle::before {
+.editor .panel h2::before {
   content: "";
   display: inline-block;
   width: 0.6rem;
@@ -448,15 +497,106 @@
   vertical-align: 0.05em;
 }
 
-.controlsCol > :nth-child(1) { --tape: var(--px-orange); }
-.controlsCol > :nth-child(2) { --tape: var(--px-blue); }
-.controlsCol > :nth-child(3) { --tape: var(--px-green); }
+.rail > :nth-child(1) { --tape: var(--px-orange); }
+.rail > :nth-child(2) { --tape: var(--px-blue); }
+.rail > :nth-child(3) { --tape: var(--px-green); }
+.rail > :nth-child(4) { --tape: var(--px-violet); }
 
-.finish {
+.panel {
+  padding: 0.85rem 0.85rem;
+}
+
+/* A group of buttons: a row that wraps on a phone, a single vertical column in a rail. */
+.toolGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rules {
+  font-size: 0.875rem;
+}
+
+.rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rules span {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.settings {
+  position: relative;
+}
+
+.settingsButton {
+  justify-content: space-between;
+}
+
+.chev {
+  margin-left: 0.4rem;
+}
+
+.settingsButton[aria-expanded="true"] {
+  font-weight: 700;
+  background: var(--sun);
+  border-color: var(--edge);
+  color: var(--sun-fg);
+}
+
+/* The open panel: under the buttons on a phone, beside the rail over the slide's side on a wide screen. */
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.popover .panel {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.popClose {
+  align-self: flex-end;
+}
+
+.editor .nextButton {
+  background: var(--accent);
+  border-color: var(--edge);
+  color: var(--accent-fg);
+}
+
+.editor .nextButton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.next .problem {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.privacy {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+  width: min(100%, 44rem);
+  margin-inline: auto;
 }
 
 .limitFields {
@@ -471,27 +611,136 @@
   gap: 14px;
 }
 
-/* On a wide screen the slide stays in view while the controls scroll, and the limits sit beside the save button. */
+.listPanel,
+.inspectorPanel {
+  min-height: 0;
+}
+
+/* One screen: from a tablet up the editor is a fixed-height grid and the long parts scroll inside their own cards. */
 @media (min-width: 62rem) {
-  .workspace {
-    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
-    gap: 1.5rem;
+  .workspace[data-step="design"] {
+    display: grid;
+    grid-template-columns: clamp(10.5rem, 15vw, 12.5rem) minmax(0, 1fr) clamp(15.5rem, 22vw, 18rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "head head next"
+      "left stage right";
+    gap: 0.75rem 1rem;
+    height: calc(100dvh - 6.25rem);
+    min-height: 42rem;
   }
 
-  /* Just under the site's header, which stays at the top of the window. */
-  .stageCol {
-    position: sticky;
-    top: 4.75rem;
+  .workspace[data-step="design"] .head {
+    grid-area: head;
   }
 
-  /* Room is kept for the strip of slides under it, so the whole column fits the window. */
+  .workspace[data-step="design"] .next {
+    grid-area: next;
+    align-self: center;
+  }
+
+  .workspace[data-step="design"] .stageCol {
+    grid-area: stage;
+  }
+
+  .workspace[data-step="design"] .rail[data-side="left"] {
+    grid-area: left;
+  }
+
+  .workspace[data-step="design"] .rail[data-side="right"] {
+    grid-area: right;
+  }
+
+  .workspace[data-step="privacy"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head next"
+      "privacy privacy";
+    gap: 1rem 1.5rem;
+  }
+
+  .workspace[data-step="privacy"] .head {
+    grid-area: head;
+  }
+
+  .workspace[data-step="privacy"] .next {
+    grid-area: next;
+  }
+
+  .workspace[data-step="privacy"] .privacy {
+    grid-area: privacy;
+  }
+
+  /* The slide takes whatever room is left over the strip of slides: as large as fits, in the chosen shape. */
+  .stageWrap {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: center;
+    padding: 0;
+    container-type: size;
+  }
+
   .stage {
-    width: min(100%, max(14rem, calc((100dvh - 22rem) * var(--ar))));
+    width: min(calc(100cqw - 3rem), calc((100cqh - 2.5rem) * var(--ar)));
   }
 
-  .finish {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
-    gap: 1.5rem;
+  .rail {
+    min-height: 0;
+  }
+
+  /* The lists and the controls of the selected element take the height that is left and scroll inside their own card. */
+  .listPanel,
+  .inspectorPanel {
+    flex: 1 1 0;
+    min-height: 8rem;
+    overflow-y: auto;
+  }
+
+  .rail > .panel:first-child,
+  .rail > .lockable {
+    flex: none;
+  }
+
+  .toolGroup {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .toolGroup button {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .toolGroup .settingsButton {
+    justify-content: space-between;
+  }
+
+  /* A short window (a small laptop): the rails' buttons get a little tighter so the shapes and the settings still fit. */
+  @media (max-height: 56rem) {
+    .rail .toolGroup {
+      gap: 4px;
+    }
+
+    .rail .toolGroup button {
+      min-height: 2rem;
+      padding-block: 0.1rem;
+    }
+
+    .rail .panel {
+      gap: 6px;
+    }
+  }
+
+  /* The settings are at the top of the left rail, so their panel opens over the upper left of the slide, clear of the slides below it. */
+  .popover {
+    position: absolute;
+    z-index: 10;
+    top: 0;
+    left: calc(100% + 0.75rem);
+    width: 21rem;
+    max-height: calc(100dvh - 10rem);
+    overflow-y: auto;
   }
 }
 
