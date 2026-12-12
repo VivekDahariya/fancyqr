@@ -13,7 +13,7 @@
 
 .hint {
   font-size: 0.875rem;
-  opacity: 0.7;
+  color: var(--muted);
 }
 
 .row {
@@ -27,7 +27,16 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.limits legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
 }
 
 /* ---- starting points ---- */
@@ -45,8 +54,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  border: 1px solid rgba(128, 128, 128, 0.4);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .thumb {
@@ -71,10 +81,12 @@
 }
 
 .segment button[aria-pressed="true"],
-.strip button[aria-current="true"] {
+.strip button[aria-current="true"],
+.elementList button[aria-current="true"] {
   font-weight: 700;
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .stageWrap {
@@ -200,19 +212,14 @@
   text-align: left;
 }
 
-.elementList button[aria-current="true"] {
-  font-weight: 700;
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
-}
-
 .inspector {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid rgba(128, 128, 128, 0.4);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .inspector textarea {
@@ -221,7 +228,7 @@
 }
 
 .problem {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 /* ---- colors and text style ---- */
@@ -250,7 +257,7 @@
   height: 28px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--muted);
   cursor: pointer;
 }
 
@@ -270,7 +277,7 @@
   width: 36px;
   height: 28px;
   padding: 0;
-  border: 1px solid rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--muted);
   background: none;
 }
 
@@ -335,10 +342,126 @@
   pointer-events: none;
 }
 
-/* On a touch screen every button is a comfortable thumb target (the color swatches and emoji have their own sizes). */
+/* ---- the controls, drawn like the rest of the site ----
+   Every plain button, field and menu in the editor. The color swatches, emoji and the handles on the slide have their
+   own looks above, so they are left out. :where keeps these rules weak, so the pressed and chosen looks above win. */
+.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.elementList button {
+  justify-content: flex-start;
+}
+
+/* The one button that saves, and the one on each starting point, are the main action. */
+.editor button[type="submit"],
+.card button {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.editor button[type="submit"]:hover:not(:disabled),
+.card button:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: brightness(1.08);
+}
+
+.editor button[type="submit"] {
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.editor :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.editor :where(input, select, textarea):hover {
+  border-color: var(--muted);
+}
+
+.editor :where(input[type="range"]) {
+  width: 100%;
+  min-height: 2.25rem;
+}
+
+.editor :where(input[type="range"], input[type="checkbox"]) {
+  accent-color: var(--accent);
+}
+
+.editor :where(input[type="checkbox"]) {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.field > label {
+  font-weight: 600;
+}
+
+/* The box for a typed emoji shares its line with its button; it shrinks instead of pushing the button away. */
+.row input {
+  flex: 1 1 8rem;
+  width: auto;
+  min-width: 0;
+}
+
+.editor :where(button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On a touch screen every button is a comfortable thumb target, and so are the colors and emoji. */
 @media (pointer: coarse) {
-  .editor button:not(.swatch):not(.emojiButton) {
-    min-height: 2.5rem;
-    padding-inline: 0.9rem;
+  .editor button:where(:not(.swatch, .emojiButton, .hit, .handle, .rotateHandle)) {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  .swatch {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .emojiButton {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .customColor input {
+    width: 2.75rem;
+    height: 2.25rem;
   }
 }

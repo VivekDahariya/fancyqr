@@ -213,6 +213,13 @@ a {
   font-size: 0.9rem;
 }
 
+/* On a touch screen even the small buttons (the header's, the cards') are a full thumb tall. */
+@media (pointer: coarse) {
+  .fq-btn-small {
+    min-height: 2.75rem;
+  }
+}
+
 .fq-btn-row {
   display: flex;
   flex-wrap: wrap;

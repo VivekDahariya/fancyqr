@@ -8,6 +8,7 @@ import { CameraScanner } from "./camera-scanner.tsx";
 import { holdRemaining } from "../../lib/pixelqr/reveal.ts";
 import { DeckViewer } from "./deck-viewer.tsx";
 import { QrReveal } from "./qr-reveal.tsx";
+import scanStyles from "./qr-scanner.module.css";
 import styles from "./qr-reveal.module.css";
 
 // Big photos are shrunk before they are read into memory. A QR cell stays far above the decoder's
@@ -105,8 +106,8 @@ export function QrScanner() {
             {s.textBody ? <p style={{ whiteSpace: "pre-wrap" }}>{s.textBody}</p> : null}
           </>
         )}
-        <p style={{ marginTop: 16 }}>
-          <button type="button" onClick={() => setPhase({ kind: "idle" })}>
+        <p className={scanStyles.again}>
+          <button type="button" className="fq-btn" onClick={() => setPhase({ kind: "idle" })}>
             Scan another QR
           </button>
         </p>
@@ -124,17 +125,17 @@ export function QrScanner() {
   }
 
   return (
-    <div>
-      <p>
+    <div className={scanStyles.scan}>
+      <p className={scanStyles.intro}>
         Scan the QR with your camera, or choose the QR image you were sent. Opening a surprise uses one of its limited
         views. The picture is read inside your browser; only the secret code in it is sent to the server.
       </p>
-      <p style={{ margin: "12px 0" }}>
-        <button type="button" disabled={busy} onClick={() => setPhase({ kind: "camera" })}>
+      <div className={scanStyles.option}>
+        <button type="button" className="fq-btn fq-btn-primary" disabled={busy} onClick={() => setPhase({ kind: "camera" })}>
           Scan with camera
         </button>
-      </p>
-      <p style={{ margin: "12px 0" }}>
+      </div>
+      <div className={scanStyles.option}>
         <label htmlFor="qr-file">QR image: </label>
         <input
           id="qr-file"
@@ -147,9 +148,9 @@ export function QrScanner() {
             if (file) void handleFile(file);
           }}
         />
-      </p>
+      </div>
       {phase.kind === "reading" ? <p role="status">Reading the image...</p> : null}
-      {phase.kind === "error" ? <p role="alert">{phase.message}</p> : null}
+      {phase.kind === "error" ? <p role="alert" className="fq-error">{phase.message}</p> : null}
     </div>
   );
 }

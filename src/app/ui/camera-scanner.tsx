@@ -201,7 +201,7 @@ export function CameraScanner({ onFound, onClose }: Props) {
       <p role="status" className={styles.status}>
         {status === "error" ? "" : message}
       </p>
-      <button type="button" onClick={onClose}>
+      <button type="button" className="fq-btn" onClick={onClose}>
         {status === "error" ? "Back" : "Stop camera"}
       </button>
     </div>
