@@ -1,7 +1,27 @@
 .footer {
-  border-top: 1px solid var(--line);
+  position: relative;
+  margin-top: 0.5rem;
+  border-top: 2px solid var(--edge);
+  background: var(--surface);
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem 0 auto 0;
+  height: 0.5rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--px-red) 0 0.5rem,
+    var(--px-orange) 0.5rem 1rem,
+    var(--px-yellow) 1rem 1.5rem,
+    var(--px-green) 1.5rem 2rem,
+    var(--px-blue) 2rem 2.5rem,
+    var(--px-violet) 2.5rem 3rem
+  );
+  border-block: 2px solid var(--edge);
 }
 
 .bar {
@@ -15,6 +35,25 @@
   gap: 0.5rem 1.5rem;
 }
 
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.strip {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.strip i {
+  display: block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--edge);
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -25,11 +64,14 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  font-weight: 600;
 }
 
 .links a:hover {
   color: var(--foreground);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
 }
 
 .links a:focus-visible {

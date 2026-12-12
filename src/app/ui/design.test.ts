@@ -5,12 +5,11 @@ import { test } from "node:test";
 
 const css = await readFile("src/app/globals.css", "utf8");
 
-/** The variables of the first block with this selector (and, for dark, inside the dark media query). */
-function tokens(dark: boolean): Record<string, string> {
-  const light = css.match(/:root \{([^}]*)\}/)![1];
-  const darkBlock = css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/)![1];
+/** The color variables of the first :root block. */
+function tokens(): Record<string, string> {
+  const block = css.match(/:root \{([^}]*)\}/)![1];
   const out: Record<string, string> = {};
-  for (const block of dark ? [light, darkBlock] : [light]) for (const m of block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/g)) out[m[1]] = m[2];
+  for (const m of block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})\s*;/g)) out[m[1]] = m[2];
   return out;
 }
 
@@ -39,22 +38,22 @@ const PAIRS: [string, string][] = [
   ["warn", "surface"],
   ["ok", "background"],
   ["ok", "surface"],
+  ["muted", "accent-soft"],
+  ["foreground", "accent-soft"],
+  ["sun-fg", "sun"],
 ];
 
-for (const dark of [false, true]) {
-  test(`design: every text and background pair in the ${dark ? "dark" : "light"} colors has a contrast of at least 4.5`, () => {
-    const t = tokens(dark);
-    for (const [fg, bg] of PAIRS) {
-      assert.ok(t[fg] && t[bg], `${fg} and ${bg} are defined`);
-      assert.ok(contrast(t[fg], t[bg]) >= 4.5, `${fg} on ${bg} is only ${contrast(t[fg], t[bg]).toFixed(2)}`);
-    }
-  });
-}
+test("design: every text and background pair has a contrast of at least 4.5", () => {
+  const t = tokens();
+  for (const [fg, bg] of PAIRS) {
+    assert.ok(t[fg] && t[bg], `${fg} and ${bg} are defined`);
+    assert.ok(contrast(t[fg], t[bg]) >= 4.5, `${fg} on ${bg} is only ${contrast(t[fg], t[bg]).toFixed(2)}`);
+  }
+});
 
-test("design: the dark colors define every color the light ones do", () => {
-  const light = Object.keys(tokens(false));
-  const darkBlock = css.match(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/)![1];
-  for (const name of light) if (/^(background|foreground|muted|surface|line|accent|accent-fg|accent-soft|danger|danger-soft|warn|ok)$/.test(name)) assert.match(darkBlock, new RegExp(`--${name}:`), name);
+test("design: the site is light only, so a device set to dark never changes its colors", () => {
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.match(css.match(/:root \{([^}]*)\}/)![1], /color-scheme:\s*light;/);
 });
 
 async function pages(dir: string): Promise<string[]> {

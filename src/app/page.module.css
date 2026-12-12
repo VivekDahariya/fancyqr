@@ -1,50 +1,150 @@
 .hero {
   display: grid;
-  gap: 1rem;
-  padding-block: clamp(1.5rem, 6vw, 4rem) 2rem;
-  max-width: 44rem;
+  gap: 2rem;
+  align-items: center;
+  padding-block: clamp(1rem, 4vw, 2.5rem) 2.5rem;
 }
 
-.eyebrow {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
+}
+
+.copy {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.copy h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.6rem);
+  text-wrap: balance;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* A marker fill behind the key words, dark text on it in both color schemes */
+.hl {
+  background: var(--sun);
+  color: var(--sun-fg);
+  padding-inline: 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .lead {
+  max-width: 34rem;
+  margin: 0;
   font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.25rem);
   color: var(--muted);
+}
+
+.art {
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+}
+
+/* A pretend QR on a card, slightly crooked and held with a strip of tape */
+.ticket {
+  position: relative;
+  width: min(100%, 17rem);
+  padding: 0.9rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: #fffcf5;
+  box-shadow: 6px 6px 0 var(--shadow-ink);
+  transform: rotate(2.5deg);
+}
+
+.ticket::before {
+  content: "";
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  width: 4.5rem;
+  height: 1.4rem;
+  transform: translateX(-50%) rotate(-5deg);
+  background: var(--sun);
+  border: 2px solid var(--edge);
+}
+
+.ticketPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sectionTitle {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
 }
 
 .steps {
   list-style: none;
   display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  margin-top: 1.5rem;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
 }
 
 .step {
   position: relative;
+  padding-top: 1.6rem;
+}
+
+/* A colored tape strip across the top of each card */
+.step::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  height: 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--tape);
+}
+
+.stepOne {
+  --tape: var(--px-yellow);
+}
+
+.stepTwo {
+  --tape: var(--px-orange);
+}
+
+.stepThree {
+  --tape: var(--px-green);
 }
 
 .num {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  margin-bottom: 0.6rem;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 800;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
+  border: 2px solid var(--edge);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding-top: 0.15rem;
+  box-shadow: var(--shadow-sm);
 }
 
-.step h2 {
+.step h3 {
   margin: 0 0 0.35rem;
-  font-size: 1.1rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-size: 1.25rem;
+  line-height: 1.2;
 }
 
 .step p {
@@ -52,17 +152,111 @@
   color: var(--muted);
 }
 
+/* A ticket: a stub with the gift, a dashed tear line with two notches, and the text */
 .promise {
-  margin-top: 2rem;
+  position: relative;
+  margin-top: 3rem;
   display: grid;
-  gap: 0.35rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
-.promise h2 {
-  margin: 0;
+.stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: var(--accent-soft);
+  border-bottom: 2px dashed var(--edge);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
-.promise p {
-  margin: 0;
+.stub::before,
+.stub::after {
+  content: "";
+  position: absolute;
+  bottom: -0.8rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--background);
+}
+
+.stub::before {
+  left: -0.85rem;
+  clip-path: inset(0 0 0 50%);
+}
+
+.stub::after {
+  right: -0.85rem;
+  clip-path: inset(0 50% 0 0);
+}
+
+.stubArt {
+  width: 5rem;
+  height: auto;
+}
+
+.promiseBody {
+  padding: 1.25rem;
+}
+
+.promiseBody h2 {
+  margin-top: 0;
+}
+
+.promiseBody p {
   color: var(--muted);
+}
+
+.limits {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.limits li {
+  padding: 0.25rem 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 40rem) {
+  .promise {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .stub {
+    border-bottom: 0;
+    border-right: 2px dashed var(--edge);
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  }
+
+  .stub::before,
+  .stub::after {
+    left: auto;
+    right: -0.85rem;
+    bottom: auto;
+  }
+
+  .stub::before {
+    top: -0.85rem;
+    clip-path: inset(50% 0 0 0);
+  }
+
+  .stub::after {
+    bottom: -0.85rem;
+    clip-path: inset(0 0 50% 0);
+  }
+
+  .promiseBody {
+    padding: 1.75rem;
+  }
 }

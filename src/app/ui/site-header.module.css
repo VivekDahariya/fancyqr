@@ -2,15 +2,14 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--background) 88%, transparent);
-  backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--edge);
+  background: var(--background);
 }
 
 .bar {
   width: min(100%, 90rem);
   margin-inline: auto;
-  min-height: 3.5rem;
+  min-height: 3.75rem;
   padding: 0.4rem 1rem;
   display: flex;
   align-items: center;
@@ -21,17 +20,28 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
+  gap: 0.6rem;
   min-height: 2.75rem;
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.brand:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .mark {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.9rem;
+  height: auto;
   flex: none;
+  transition: transform 120ms steps(2, end);
+}
+
+.brand:hover .mark {
+  transform: translateY(-2px) rotate(-6deg);
 }
 
 .nav {
@@ -49,10 +59,11 @@
   left: 0.5rem;
   top: -4rem;
   padding: 0.6rem 1rem;
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--accent);
   color: var(--accent-fg);
-  font-weight: 600;
+  font-weight: 700;
   z-index: 30;
 }
 
@@ -63,5 +74,11 @@
 @media (max-width: 30rem) {
   .brandText {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand:hover .mark {
+    transform: none;
   }
 }

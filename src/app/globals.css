@@ -1,37 +1,40 @@
-/* Colors and shapes used by the pages around the editor. Light by default, dark when the device is set to dark. */
+/* Colors and shapes used by the pages around the editor.
+   The look is a handmade gift shop: cool sky blue, outlines, hard offset shadows and the eight colors of the QR itself.
+   The page is a cool blue sky with faint pixel clouds drifting behind it. The site is light only, so the colors never depend on the device's dark setting. */
 :root {
-  --background: #faf8f5;
-  --foreground: #1b1722;
-  --muted: #5f586b;
-  --surface: #ffffff;
-  --line: #e2dce9;
-  --accent: #6a35e8;
+  color-scheme: light;
+  --background: #bfe0ff;
+  --foreground: #14183a;
+  --muted: #42506f;
+  --surface: #fffcf5;
+  --line: #9fc3ea;
+  --accent: #1f3fd0;
   --accent-fg: #ffffff;
-  --accent-soft: #efe9ff;
+  --accent-soft: #e3ebff;
   --danger: #b42318;
-  --danger-soft: #fdecea;
-  --warn: #8a5300;
-  --ok: #1a6b3a;
-  --radius: 0.75rem;
-  --shadow: 0 1px 2px rgb(27 23 34 / 0.06), 0 6px 18px rgb(27 23 34 / 0.06);
+  --danger-soft: #fde9e4;
+  --warn: #7a4a00;
+  --ok: #146433;
+  --edge: #14183a;
+  --sun: #ffcf3f;
+  --sun-fg: #1d1a2c;
+  --shadow-ink: #14183a;
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow: 4px 4px 0 var(--shadow-ink);
+  --shadow-sm: 2px 2px 0 var(--shadow-ink);
+  --sky-a: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20width%3D%221200%22%20height%3D%22800%22%20viewBox%3D%220%200%201200%20800%22%20shape-rendering%3D%22crispEdges%22%3E%3Cg%20fill%3D%22%23ffffff%22%20opacity%3D%220.85%22%3E%3Crect%20x%3D%22152%22%20y%3D%2290%22%20width%3D%2296%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22128%22%20y%3D%22114%22%20width%3D%22192%22%20height%3D%2224%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22138%22%20width%3D%22264%22%20height%3D%2224%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22162%22%20width%3D%22264%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22668%22%20y%3D%22300%22%20width%3D%2272%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22644%22%20y%3D%22324%22%20width%3D%22120%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22788%22%20y%3D%22324%22%20width%3D%2248%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22620%22%20y%3D%22348%22%20width%3D%22240%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22356%22%20y%3D%22520%22%20width%3D%2248%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22308%22%20y%3D%22544%22%20width%3D%22144%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22284%22%20y%3D%22568%22%20width%3D%22192%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22592%22%20width%3D%22240%22%20height%3D%2224%22/%3E%3Crect%20x%3D%22936%22%20y%3D%22600%22%20width%3D%2248%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22924%22%20y%3D%22612%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22900%22%20y%3D%22624%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22900%22%20y%3D%22636%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221008%22%20y%3D%2280%22%20width%3D%2224%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22984%22%20y%3D%2292%22%20width%3D%2272%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22972%22%20y%3D%22104%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22960%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%2212%22/%3E%3C/g%3E%3C/svg%3E");
+  --sky-b: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20width%3D%221500%22%20height%3D%22800%22%20viewBox%3D%220%200%201500%20800%22%20shape-rendering%3D%22crispEdges%22%3E%3Cg%20fill%3D%22%23ffffff%22%20opacity%3D%220.6%22%3E%3Crect%20x%3D%22174%22%20y%3D%22250%22%20width%3D%2236%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22162%22%20y%3D%22262%22%20width%3D%2260%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22234%22%20y%3D%22262%22%20width%3D%2224%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22150%22%20y%3D%22274%22%20width%3D%22120%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22568%22%20y%3D%2280%22%20width%3D%2224%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22544%22%20y%3D%2292%22%20width%3D%2272%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22532%22%20y%3D%22104%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22520%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22796%22%20y%3D%22470%22%20width%3D%2248%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22784%22%20y%3D%22482%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22760%22%20y%3D%22494%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22760%22%20y%3D%22506%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221204%22%20y%3D%22330%22%20width%3D%2236%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221192%22%20y%3D%22342%22%20width%3D%2260%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221264%22%20y%3D%22342%22%20width%3D%2224%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221180%22%20y%3D%22354%22%20width%3D%22120%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221348%22%20y%3D%22640%22%20width%3D%2224%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221324%22%20y%3D%22652%22%20width%3D%2272%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221312%22%20y%3D%22664%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%221300%22%20y%3D%22676%22%20width%3D%22120%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22416%22%20y%3D%22640%22%20width%3D%2248%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22404%22%20y%3D%22652%22%20width%3D%2296%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22380%22%20y%3D%22664%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22380%22%20y%3D%22676%22%20width%3D%22132%22%20height%3D%2212%22/%3E%3C/g%3E%3C/svg%3E");
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #100e14;
-    --foreground: #f2eff7;
-    --muted: #b0a9bd;
-    --surface: #1a1720;
-    --line: #2f2a39;
-    --accent: #a58bff;
-    --accent-fg: #14091f;
-    --accent-soft: #2a2142;
-    --danger: #ff9188;
-    --danger-soft: #3a1a18;
-    --warn: #ffc069;
-    --ok: #7ddba0;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
-  }
+/* The eight colors of the QR, used for small decorations only (never for text). */
+:root {
+  --px-red: #ff0000;
+  --px-orange: #ff8c00;
+  --px-yellow: #ffe600;
+  --px-green: #00c800;
+  --px-blue: #0000ff;
+  --px-violet: #a020f0;
 }
 
 html {
@@ -49,9 +52,11 @@ body {
   display: flex;
   flex-direction: column;
   color: var(--foreground);
-  background: var(--background);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  line-height: 1.5;
+  background-color: var(--background);
+  font-family: var(--font-ui), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.55;
+  position: relative;
+  isolation: isolate;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -67,10 +72,68 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+/* ---- The sky: pixel clouds drift slowly behind the pages (twinkling stars at night). Nothing here takes clicks. ---- */
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+body::before {
+  width: calc(100% + 1200px);
+  background-image: var(--sky-a);
+  background-size: 1200px 800px;
+  animation: fq-drift-a 140s linear infinite;
+}
+
+body::after {
+  width: calc(100% + 1500px);
+  background-image: var(--sky-b);
+  background-size: 1500px 800px;
+  animation:
+    fq-drift-b 220s linear infinite,
+    fq-breathe 5s ease-in-out infinite alternate;
+}
+
+@keyframes fq-drift-a {
+  to {
+    transform: translate3d(-1200px, 0, 0);
   }
+}
+
+@keyframes fq-drift-b {
+  to {
+    transform: translate3d(-1500px, 0, 0);
+  }
+}
+
+@keyframes fq-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
+
+::selection {
+  background: var(--sun);
+  color: var(--sun-fg);
 }
 
 /* ---- Page frame: every page puts its content in <main className="fq-page"> ---- */
@@ -78,7 +141,7 @@ a {
 .fq-page {
   width: min(100%, 64rem);
   margin-inline: auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.5rem 1rem 3.5rem;
   flex: 1;
 }
 
@@ -90,16 +153,24 @@ a {
   width: min(100%, 28rem);
 }
 
+.fq-page h1,
+.fq-page h2 {
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  font-weight: 700;
+}
+
 .fq-page h1 {
-  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.25rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.9rem, 1.3rem + 2.6vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
   margin-bottom: 0.75rem;
 }
 
 .fq-page h2 {
-  font-size: 1.25rem;
-  line-height: 1.25;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   margin: 1.5rem 0 0.5rem;
 }
 
@@ -111,11 +182,36 @@ a {
   color: var(--muted);
 }
 
+/* A small label in the pixel font, for the few places where a tag says what something is */
+.fq-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.55rem 0.1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.25rem;
+  background: var(--sun);
+  color: var(--sun-fg);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A drawing made of square pixels sits above a short page, such as "not found" */
+.fq-art {
+  display: block;
+  width: 6.5rem;
+  height: auto;
+  margin-bottom: 1rem;
+}
+
 /* "Back to ..." links under a page title */
 .fq-back {
   display: inline-block;
   color: var(--muted);
   font-size: 0.95rem;
+  font-weight: 600;
   padding-block: 0.25rem;
 }
 
@@ -126,17 +222,21 @@ a {
 .fq-back:hover {
   color: var(--foreground);
   text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
 }
 
 /* Text links inside paragraphs */
 .fq-link {
   color: var(--accent);
+  font-weight: 600;
   text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.18em;
 }
 
 .fq-link:hover {
-  text-decoration-thickness: 2px;
+  background: var(--accent-soft);
 }
 
 /* ---- Buttons: use on <button> and on links ---- */
@@ -148,30 +248,42 @@ a {
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.5rem 1.15rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--foreground);
+  box-shadow: var(--shadow-sm);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
   text-align: center;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out,
+    background-color 120ms ease-out;
 }
 
 .fq-btn:hover {
-  border-color: var(--accent);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+
+.fq-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--shadow-ink);
 }
 
 .fq-btn:disabled,
 .fq-btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .fq-btn-primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-fg);
 }
 
@@ -182,29 +294,41 @@ a {
 .fq-btn-quiet {
   background: transparent;
   border-color: transparent;
-  color: var(--muted);
+  box-shadow: none;
+  color: var(--foreground);
 }
 
 .fq-btn-quiet:hover {
-  color: var(--foreground);
-  border-color: var(--line);
+  transform: none;
+  box-shadow: none;
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.fq-btn-quiet:active {
+  transform: none;
 }
 
 .fq-btn-danger {
   color: var(--danger);
+  background: var(--surface);
   border-color: var(--danger);
-  background: transparent;
+  box-shadow: 2px 2px 0 var(--danger);
 }
 
 .fq-btn-danger:hover {
   background: var(--danger-soft);
+  box-shadow: 3px 3px 0 var(--danger);
 }
 
-/* A button that is "on" (a chosen tool, color or size) */
+.fq-btn-danger:active {
+  box-shadow: 0 0 0 var(--danger);
+}
+
+/* A button that is "on" (a chosen tool, color or size): filled in sun yellow */
 .fq-btn[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--sun);
+  color: var(--sun-fg);
 }
 
 .fq-btn-small {
@@ -235,7 +359,7 @@ a {
 }
 
 .fq-field label {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.95rem;
 }
 
@@ -243,7 +367,7 @@ a {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--foreground);
@@ -251,24 +375,26 @@ a {
 }
 
 .fq-field input:hover {
-  border-color: var(--muted);
+  border-color: var(--accent);
 }
 
 .fq-error {
   padding: 0.65rem 0.85rem;
   margin-bottom: 1rem;
-  border: 1px solid var(--danger);
+  border: 2px solid var(--danger);
   border-radius: var(--radius);
   background: var(--danger-soft);
   color: var(--danger);
   font-size: 0.95rem;
+  font-weight: 600;
 }
 
 /* ---- Notes: a short message in a box ---- */
 
 .fq-note {
   padding: 0.75rem 0.95rem;
-  border: 1px solid var(--line);
+  border: 2px solid var(--edge);
+  border-left-width: 8px;
   border-radius: var(--radius);
   background: var(--accent-soft);
   font-size: 0.95rem;
@@ -282,7 +408,8 @@ a {
 .fq-confirm {
   flex-basis: 100%;
   padding: 0.75rem 0.95rem;
-  border: 1px solid var(--danger);
+  border: 2px solid var(--danger);
+  border-left-width: 8px;
   border-radius: var(--radius);
   background: var(--danger-soft);
 }
@@ -296,10 +423,9 @@ a {
 
 .fq-card {
   padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) + 0.25rem);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 /* One clear focus ring for keyboard users, on everything the pages above use */
@@ -308,12 +434,13 @@ a {
 .fq-back:focus-visible,
 .fq-field input:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;
+    transition: none !important;
   }
 }
 
@@ -324,20 +451,40 @@ a {
 }
 
 .fq-prose h2 {
-  margin-top: 2rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 2.25rem;
+}
+
+.fq-prose h2::before {
+  content: "";
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--accent);
+  box-shadow: 0.3rem 0.3rem 0 var(--sun);
+  margin: 0.45em 0.3rem 0 0;
 }
 
 .fq-prose ul {
   margin: 0 0 0.75rem 1.25rem;
+  list-style: square;
 }
 
 .fq-prose li {
   margin-bottom: 0.35rem;
 }
 
+.fq-prose li::marker {
+  color: var(--accent);
+}
+
 .fq-prose a {
   overflow-wrap: anywhere;
   color: var(--accent);
+  font-weight: 600;
   text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.18em;
 }
