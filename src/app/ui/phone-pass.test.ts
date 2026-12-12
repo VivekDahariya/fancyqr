@@ -69,14 +69,15 @@ test("phone pass: the site's small buttons are a full thumb tall on a touch scre
   assert.match(block(css.slice(start), ".fq-btn-small") ?? "", /min-height:\s*2\.75rem/);
 });
 
-test("phone pass: the viewer's arrows and save links are thumb-sized and use the site's colors", async () => {
+test("phone pass: the viewer's arrows and save button are thumb-sized and use the site's colors", async () => {
   const css = await read("deck-viewer.module.css");
   const arrows = block(css, ".nav button") ?? "";
   assert.match(arrows, /width:\s*2\.75rem/);
   assert.match(arrows, /height:\s*2\.75rem/);
   assert.match(arrows, /background:\s*var\(--surface\)/);
   assert.match(block(css, ".nav button:disabled") ?? "", /opacity/);
-  assert.match(block(css, ".save a") ?? "", /min-height:\s*2\.75rem/);
+  const save = await read("save-surprise.tsx");
+  assert.match(save, /<button type="button" className="fq-btn"/, "the save button has the site's button look, which is thumb-sized");
 });
 
 test("phone pass: every button on the scan screens has the site's button look, and no spacing is hard-coded inline", async () => {

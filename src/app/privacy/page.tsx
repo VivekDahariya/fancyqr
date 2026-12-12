@@ -64,6 +64,10 @@ export default function PrivacyPage() {
         <li>Deleting a surprise stops its QR from working and deletes its pictures and videos.</li>
         <li>Revoking a surprise stops it from being opened without deleting it.</li>
         <li>
+          If you allowed saving, a viewer can save the whole surprise as one file on their own device. We cannot reach that copy, so deleting or
+          revoking a surprise does not remove it.
+        </li>
+        <li>
           To have your whole account removed, or to ask about your information, contact us at{" "}
           <a href={CONTACT_URL}>{CONTACT_URL}</a>.
         </li>

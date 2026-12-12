@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { TRANSITION_MS } from "../../lib/deck/config.ts";
-import { saveableFiles } from "../../lib/deck/save-links.ts";
 import { aspectOf, decideGesture, entranceFor, stepIndex, transitionOf, type Entrance } from "../../lib/deck/stage.ts";
 import type { Deck } from "../../lib/deck/types.ts";
 import styles from "./deck-viewer.module.css";
+import { SaveSurprise } from "./save-surprise.tsx";
 import { SlideCanvas } from "./slide-view.tsx";
 
 /** The viewer's pictures and videos come from the ticket it was given when the surprise was opened. */
@@ -19,9 +19,10 @@ const ENTRANCE_CLASS: Record<Entrance, string> = {
 };
 
 /**
- * allowDownload: the maker let viewers save the pictures and videos, so each one gets a Save link. When it is off,
- * no link is shown and the browser's own "save picture" menu is switched off on the slide. That is a polite request,
- * not a lock: a screenshot or a screen recording cannot be stopped.
+ * allowDownload: the maker let viewers save the surprise, so there is a button that saves all of it as one file
+ * (every slide, with its pictures and videos, working offline). When it is off, no button is shown and the browser's
+ * own "save picture" menu is switched off on the slide. That is a polite request, not a lock: a screenshot or a
+ * screen recording cannot be stopped.
  */
 export function DeckViewer({ deck, allowDownload = false }: { deck: Deck; allowDownload?: boolean }) {
   // prev: the slide being left, kept on screen under the arriving one until the entrance has finished.
@@ -29,7 +30,6 @@ export function DeckViewer({ deck, allowDownload = false }: { deck: Deck; allowD
   const index = nav.index;
   const press = useRef<{ x: number; y: number; t: number; fraction: number } | null>(null);
   const count = deck.slides.length;
-  const files = allowDownload ? saveableFiles(deck) : [];
 
   function go(direction: "next" | "prev") {
     setNav((n) => {
@@ -113,17 +113,9 @@ export function DeckViewer({ deck, allowDownload = false }: { deck: Deck; allowD
           </button>
         </div>
       ) : null}
-      {files.length > 0 ? (
+      {allowDownload ? (
         <section className={styles.save} aria-label="Save to your device">
-          <ul>
-            {files.map((f) => (
-              <li key={f.id}>
-                <a href={`/api/media/${f.id}/download`} download>
-                  Save {f.label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SaveSurprise deck={deck} />
         </section>
       ) : null}
     </div>

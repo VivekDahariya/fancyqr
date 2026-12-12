@@ -651,7 +651,7 @@ export function DeckEditor({ limits, storage, existing }: { limits: DeckEditorLi
           <label htmlFor="allowDownload">
             <input id="allowDownload" name="allowDownload" type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} /> Let viewers save it to their device
           </label>
-          <span className={styles.hint}>Viewers can save the pictures and videos, not the text or the layout. If this is off, no save links are shown, but a screenshot or screen recording cannot be stopped.</span>
+          <span className={styles.hint}>Viewers get a button that saves the whole surprise as one file they can open later, with its slides, pictures and videos. A saved copy stays on their device: deleting or revoking the surprise later cannot take it back. If this is off, there is no save button, but a screenshot or screen recording cannot be stopped.</span>
         </div>
       </fieldset>
 

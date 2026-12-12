@@ -77,23 +77,16 @@
   opacity: 0.85;
 }
 
-.save ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.save {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 16px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
 }
 
-.save a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.5rem;
-  color: var(--accent);
-  font-weight: 600;
+.save p {
+  margin: 0;
 }
 
 /* Every slide sits on the stage as its own layer. Only the current one (and, while a transition runs, the one being

@@ -29,10 +29,11 @@ test("download route: refusals are one answer for every reason", async () => {
   assert.match(text, /status:\s*404/);
 });
 
-test("download: the viewer shows save links only when the maker allowed it", async () => {
+test("download: the viewer shows the save button only when the maker allowed it", async () => {
   const viewer = await readFile("src/app/ui/deck-viewer.tsx", "utf8");
   assert.match(viewer, /allowDownload\s*=\s*false/, "off unless told otherwise");
-  assert.match(viewer, /allowDownload \? saveableFiles\(deck\) : \[\]/);
+  assert.match(viewer, /\{allowDownload \? \(\s*<section className=\{styles\.save\} aria-label="Save to your device">\s*<SaveSurprise deck=\{deck\} \/>/);
+  assert.doesNotMatch(viewer, /\/api\/media\/\$\{f\.id\}\/download|saveableFiles/, "no single-file links any more");
   const scanner = await readFile("src/app/ui/qr-scanner.tsx", "utf8");
   assert.match(scanner, /<DeckViewer deck=\{s\.deck\} allowDownload=\{s\.allowDownload\}/);
 });
