@@ -1,0 +1,46 @@
+/* The drawing board: one column on a phone (tools, then the canvas, then check and save). When the board has room (measured on the
+   board itself, so it also works inside the "Replace this QR" card) the canvas is on the left and everything else is on the right,
+   so the canvas and the Save button are in view together. */
+.board {
+  container-type: inline-size;
+}
+
+.layout {
+  display: block;
+}
+
+.canvasBox {
+  position: relative;
+  width: min(100%, 512px);
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+@container (min-width: 46rem) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "canvas controls"
+      "canvas finish";
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  .controls {
+    grid-area: controls;
+  }
+
+  .canvasBox {
+    grid-area: canvas;
+    width: min(100%, 40rem, calc(100dvh - 15rem));
+    min-width: 18rem;
+  }
+
+  .finish {
+    grid-area: finish;
+  }
+}

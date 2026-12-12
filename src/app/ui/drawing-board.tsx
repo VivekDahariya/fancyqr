@@ -6,6 +6,7 @@ import { drawingToString } from "../../lib/pixelqr/codec.ts";
 import { DRAWING_CELLS, DRAWING_SIZE } from "../../lib/pixelqr/layout.ts";
 import { PALETTE } from "../../lib/pixelqr/palette.ts";
 import { PhotoImport } from "./photo-import.tsx";
+import styles from "./drawing-board.module.css";
 
 // Same order as PALETTE: the digit a cell stores is its index here.
 const COLOR_NAMES = ["White", "Black", "Red", "Green", "Blue", "Orange", "Yellow", "Violet"];
@@ -201,7 +202,9 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
   }
 
   return (
-    <div>
+    <div className={styles.board}>
+      <div className={styles.layout}>
+      <div className={styles.controls}>
       <p>
         Draw the picture that will be your QR, or start from a photo of your own. The canvas is 64 x 64 squares in 8 colors,
         and every drawing can only belong to one surprise: if someone has already used yours, change it a little.
@@ -253,8 +256,9 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
           Clear
         </button>
       </div>
+      </div>
 
-      <div style={{ position: "relative", width: "min(100%, 512px)", aspectRatio: "1 / 1", border: "2px solid var(--edge)", borderRadius: 6, overflow: "hidden" }}>
+      <div className={styles.canvasBox}>
         <canvas
           ref={canvasRef}
           width={DRAWING_SIZE}
@@ -279,6 +283,7 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
         />
       </div>
 
+      <div className={styles.finish}>
       <div style={{ margin: "12px 0" }}>
         <button type="button" onClick={checkAvailability} disabled={shownCheck?.status === "checking"} className="fq-btn fq-btn-small">
           {shownCheck?.status === "checking" ? "Checking..." : "Check if this drawing is available"}
@@ -341,6 +346,8 @@ export function DrawingBoard({ surpriseId, mode = "first" }: { surpriseId: strin
           </>
         )}
       </form>
+      </div>
+      </div>
     </div>
   );
 }
