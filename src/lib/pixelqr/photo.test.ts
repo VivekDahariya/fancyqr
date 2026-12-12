@@ -19,8 +19,12 @@ import {
   nearestLinear,
   DOTTED_NEUTRAL_CHROMA,
   photoToDrawing,
+  prepareLab,
+  voteCells,
   quantize,
   workingSize,
+  ZOOM_MAX,
+  ZOOM_MIN,
   type PhotoLook,
   type PhotoView,
 } from "./photo.ts";
@@ -217,6 +221,123 @@ test("photo: Lab conversion round-trips, and white/black land where they should"
   }
   assert.equal(nearestColor(1, 1, 1), 0);
   assert.equal(nearestColor(0, 0, 0), 1);
+});
+
+// ---------- smooth: the most used color wins ----------
+
+test("photo: smooth takes the color most of a cell is closest to, not a blend (60% red / 40% white stays red)", () => {
+  // 640 pixels across 64 cells: 10 per cell; the first 6 columns of every cell are red, the other 4 white
+  const img = image(640, 640, (x) => (x % 10 < 6 ? [255, 0, 0, 255] : [255, 255, 255, 255]));
+  const d = photoToDrawing(img, DEFAULT_VIEW, smooth());
+  assert.equal(count(d, 2), DRAWING_CELLS, "every cell is red");
+  // averaging would have given a pink that is not red
+  const avg = averageCells(img, DEFAULT_VIEW);
+  assert.notEqual(nearestColor(avg[0], avg[1], avg[2]), 2, "the average of the same cell is not closest to red");
+  // and 40% red / 60% white stays white
+  const flipped = image(640, 640, (x) => (x % 10 < 4 ? [255, 0, 0, 255] : [255, 255, 255, 255]));
+  assert.equal(count(photoToDrawing(flipped, DEFAULT_VIEW, smooth()), 0), DRAWING_CELLS);
+});
+
+test("photo: smooth keeps sharp edges sharp: a blue disc on white has only blue and white cells, no blended violet", () => {
+  const disc = image(640, 640, (x, y) => ((x - 320) ** 2 + (y - 320) ** 2 < 250 ** 2 ? [0, 0, 255, 255] : [255, 255, 255, 255]));
+  const d = photoToDrawing(disc, DEFAULT_VIEW, smooth());
+  assert.deepEqual([...new Set(d)].sort(), [0, 4]);
+  assert.equal(count(d, 7), 0);
+  // the disc is not shrunk or grown: its area in cells is the true area within a cell's border
+  const truth = Math.PI * 25 * 25; // radius 250 px = 25 cells
+  assert.ok(Math.abs(count(d, 4) - truth) < truth * 0.03, `${count(d, 4)} cells vs ${truth.toFixed(0)}`);
+});
+
+test("photo: a pixel cut by a cell border counts by the part inside the cell", () => {
+  // 96 pixels across: 1.5 pixels per cell; columns alternate black, white
+  const img = image(96, 96, (x) => (x % 2 === 0 ? [0, 0, 0, 255] : [255, 255, 255, 255]));
+  const d = photoToDrawing(img, DEFAULT_VIEW, smooth());
+  // cell 0: black pixel 0 (1.0) + half of white pixel 1 (0.5) -> black
+  // cell 1: other half of pixel 1 (white 0.5) + black pixel 2 (1.0) -> black
+  // cell 2: white pixel 3 (1.0) + half of black pixel 4 (0.5) -> white
+  assert.deepEqual(Array.from(d.slice(0, 3)), [1, 1, 0]);
+});
+
+test("photo: a perfect tie goes to the lower color number (white before black), the same way every time", () => {
+  const half = image(128, 128, (x) => (x % 2 === 0 ? [0, 0, 0, 255] : [255, 255, 255, 255]));
+  const first = photoToDrawing(half, DEFAULT_VIEW, smooth());
+  assert.equal(count(first, 0), DRAWING_CELLS);
+  assert.deepEqual(Array.from(photoToDrawing(half, DEFAULT_VIEW, smooth())), Array.from(first));
+});
+
+test("photo: smooth with the sliders: brightness, contrast and color strength change what each pixel votes for", () => {
+  const grey = solid(64, 64, [150, 150, 150]);
+  assert.equal(photoToDrawing(grey, DEFAULT_VIEW, smooth())[0], 0);
+  assert.equal(photoToDrawing(grey, DEFAULT_VIEW, smooth({ brightness: -40 }))[0], 1, "darker: black");
+  const dark = solid(64, 64, [100, 100, 100]);
+  assert.equal(photoToDrawing(dark, DEFAULT_VIEW, smooth({ brightness: 40 }))[0], 0, "lighter: white");
+  const dull = solid(64, 64, [200, 120, 120]);
+  assert.notEqual(photoToDrawing(dull, DEFAULT_VIEW, smooth())[0], 2);
+  assert.equal(photoToDrawing(dull, DEFAULT_VIEW, smooth({ color: 3 }))[0], 2, "stronger color: red");
+  assert.ok([0, 1].includes(photoToDrawing(solid(64, 64, [255, 0, 0]), DEFAULT_VIEW, smooth({ color: 0 }))[0]), "no color: white or black");
+  // contrast pulls lightness toward the middle: a dark green is black at normal contrast, green at half contrast
+  const darkGreen = solid(64, 64, [60, 120, 60]);
+  assert.equal(photoToDrawing(darkGreen, DEFAULT_VIEW, smooth())[0], 1);
+  assert.equal(photoToDrawing(darkGreen, DEFAULT_VIEW, smooth({ contrast: 0.5 }))[0], 3);
+  // the sliders are applied to each pixel before the vote, so a light and a dark half can pull apart
+  const halves = image(128, 128, (x) => (x < 64 ? [160, 160, 160, 255] : [100, 100, 100, 255]));
+  const plain = photoToDrawing(halves, DEFAULT_VIEW, smooth());
+  assert.deepEqual([plain[0], plain[63]], [0, 1]);
+});
+
+// A plainly written vote, built on the same prepared Lab numbers, to pin voteCells exactly.
+function referenceVote(src: Rgba, view: PhotoView, look: PhotoLook): Uint8Array {
+  const lab = prepareLab(src);
+  const { left, top, side } = cropRect(src.width, src.height, view);
+  const cell = side / 64;
+  const pal = PALETTE.map((c) => linearToLab(lin(c[0]), lin(c[1]), lin(c[2])));
+  const clampTo = (v: number, lo: number, hi: number, d: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const br = clampTo(look.brightness, -40, 40, 0), ct = clampTo(look.contrast, 0.5, 2, 1), co = clampTo(look.color, 0, 3, 1);
+  const out = new Uint8Array(4096);
+  for (let cy = 0; cy < 64; cy++) for (let cx = 0; cx < 64; cx++) {
+    const x0 = left + cx * cell, x1 = x0 + cell, y0 = top + cy * cell, y1 = y0 + cell;
+    const votes = new Array(8).fill(0);
+    for (let y = Math.max(0, Math.floor(y0)); y < Math.min(src.height, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x < Math.min(src.width, Math.ceil(x1)); x++) {
+      const w = (Math.min(x + 1, x1) - Math.max(x, x0)) * (Math.min(y + 1, y1) - Math.max(y, y0));
+      if (w <= 0) continue;
+      const i = y * src.width + x;
+      const L = Math.min(100, Math.max(0, (lab.L[i] - 50) * ct + 50 + br)), A = lab.a[i] * co, B = lab.b[i] * co;
+      let best = 0, bd = Infinity;
+      pal.forEach((p, k) => { const d = (L - p[0]) ** 2 + (A - p[1]) ** 2 + (B - p[2]) ** 2; if (d < bd) { bd = d; best = k; } });
+      votes[best] += w;
+    }
+    let win = 0;
+    for (let k = 1; k < 8; k++) if (votes[k] > votes[win] + 1e-9) win = k;
+    out[cy * 64 + cx] = win;
+  }
+  return out;
+}
+
+test("photo: voteCells equals a separate plain implementation on photo-like pictures, crops and slider settings", () => {
+  const cases: [Rgba, PhotoView, PhotoLook][] = [
+    [fakePhoto(200, 150, 21), DEFAULT_VIEW, smooth()],
+    [fakePhoto(131, 257, 22), { zoom: 1.7, x: 0.2, y: 0.9 }, smooth({ brightness: 12, contrast: 1.4, color: 1.8 })],
+    [fakePhoto(330, 190, 23), { zoom: ZOOM_MAX, x: 1, y: 0 }, smooth({ brightness: -25, contrast: 0.7, color: 0.4 })],
+    [fakePhoto(70, 70, 24), { zoom: ZOOM_MIN, x: 0, y: 0 }, smooth({ color: 3 })],
+  ];
+  for (const [img, view, look] of cases) {
+    const got = voteCells(prepareLab(img), view, look);
+    const want = referenceVote(img, view, look);
+    assert.ok(diffCells(got, want) <= 2, `${img.width}x${img.height} ${JSON.stringify(view)}: ${diffCells(got, want)} cells differ`);
+  }
+});
+
+test("photo: preparing a picture for the vote refuses a size that does not fit, and does not change the picture", () => {
+  assert.throws(() => prepareLab({ width: 10, height: 10, data: new Uint8ClampedArray(10) }), RangeError);
+  assert.throws(() => prepareLab({ width: 0, height: 3, data: new Uint8ClampedArray(0) }), RangeError);
+  const img = fakePhoto(80, 60, 31);
+  const copy = Uint8ClampedArray.from(img.data);
+  const lab = prepareLab(img);
+  voteCells(lab, DEFAULT_VIEW, smooth());
+  assert.deepEqual(Array.from(img.data), Array.from(copy));
+  assert.equal(lab.L.length, 80 * 60);
+  near(lab.L[0] * 0 + prepareLab(solid(2, 2, [255, 255, 255])).L[0], 100, 0.01, "white is L 100");
+  near(prepareLab(solid(2, 2, [0, 0, 0], 0)).L[0], 100, 0.01, "see-through is white");
 });
 
 // ---------- the two looks ----------

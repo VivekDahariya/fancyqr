@@ -16,8 +16,11 @@ import {
   adjustCells,
   averageCells,
   cropRect,
+  prepareLab,
   quantize,
+  voteCells,
   workingSize,
+  type LabImage,
   type PhotoLook,
   type PhotoView,
 } from "../../lib/pixelqr/photo.ts";
@@ -30,7 +33,7 @@ import styles from "./photo-import.module.css";
 const PREVIEW_PX = 256;
 const MB = 1024 * 1024;
 
-type Loaded = { rgba: Rgba; canvas: HTMLCanvasElement; name: string };
+type Loaded = { rgba: Rgba; lab: LabImage; canvas: HTMLCanvasElement; name: string };
 
 async function readPicture(file: File): Promise<Loaded> {
   if (file.size > MAX_FILE_BYTES) throw new Error(`That file is too big. Use a picture under ${Math.round(MAX_FILE_BYTES / MB)} MB.`);
@@ -53,7 +56,8 @@ async function readPicture(file: File): Promise<Loaded> {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, 0, 0, size.width, size.height);
     const data = ctx.getImageData(0, 0, size.width, size.height);
-    return { rgba: { width: size.width, height: size.height, data: data.data }, canvas, name: file.name };
+    const rgba = { width: size.width, height: size.height, data: data.data };
+    return { rgba, lab: prepareLab(rgba), canvas, name: file.name };
   } finally {
     bitmap.close();
   }
@@ -108,9 +112,14 @@ export function PhotoImport({ onUse }: { onUse: (cells: Uint8Array) => void }) {
   const drag = useRef<{ pointer: number; startX: number; startY: number; left: number; top: number } | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  // The averaged cells only depend on the picture and the view; the sliders for the look reuse them.
-  const averaged = useMemo(() => (loaded ? averageCells(loaded.rgba, view) : null), [loaded, view]);
-  const drawing = useMemo(() => (averaged ? quantize(adjustCells(averaged, look), look.mode) : null), [averaged, look]);
+  // Smooth: every picture pixel votes for its closest color. Dotted: the cell averages are mixed from dots of the colors.
+  // The averages only depend on the picture and the view, so moving the look sliders in Dotted reuses them.
+  const averaged = useMemo(() => (loaded && look.mode === "dotted" ? averageCells(loaded.rgba, view) : null), [loaded, view, look.mode]);
+  const drawing = useMemo(() => {
+    if (!loaded) return null;
+    if (look.mode === "dotted") return averaged ? quantize(adjustCells(averaged, look), "dotted") : null;
+    return voteCells(loaded.lab, view, look);
+  }, [loaded, averaged, view, look]);
 
   const crop = loaded ? cropRect(loaded.rgba.width, loaded.rgba.height, view) : null;
   const freeX = loaded && crop ? loaded.rgba.width - crop.side > 0.5 : false;
@@ -262,7 +271,7 @@ export function PhotoImport({ onUse }: { onUse: (cells: Uint8Array) => void }) {
               <span>
                 <strong>Smooth</strong>
                 <br />
-                <span className={styles.hint}>Flat patches of color. Best for logos and drawings.</span>
+                <span className={styles.hint}>Each square takes the color that most of its part of the picture is closest to. Sharp edges. Best for logos and drawings.</span>
               </span>
             </label>
             <label className={styles.look}>

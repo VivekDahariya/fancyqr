@@ -51,3 +51,20 @@ test("photo import: the privacy page says the picture is processed in the browse
   assert.match(text, /Pictures you turn into a QR drawing/);
   assert.match(text, /inside\s+your browser\. The picture itself is not uploaded/);
 });
+
+test("photo import: Smooth votes pixel by pixel, Dotted averages; the picture is prepared once, when it is opened", async () => {
+  const text = await panel();
+  assert.match(text, /return \{ rgba, lab: prepareLab\(rgba\), canvas, name: file\.name \};/);
+  assert.match(text, /return voteCells\(loaded\.lab, view, look\);/);
+  assert.match(text, /look\.mode === "dotted" \? averageCells\(loaded\.rgba, view\) : null/, "the averages are only made for Dotted");
+  assert.match(text, /quantize\(adjustCells\(averaged, look\), "dotted"\)/);
+  assert.doesNotMatch(text, /quantize\([^)]*look\.mode\)/, "Smooth no longer goes through the averaging path");
+});
+
+test("qr page: the two sibling components do not share a key (React warned about duplicate keys)", async () => {
+  const page = await readFile("src/app/dashboard/[id]/qr/page.tsx", "utf8");
+  const keys = [...page.matchAll(/key=\{`([^`]*)`\}/g)].map((m) => m[1]);
+  assert.equal(keys.length, 2);
+  assert.notEqual(keys[0], keys[1]);
+  assert.doesNotMatch(page, /key=\{qr\.shareToken\}/);
+});

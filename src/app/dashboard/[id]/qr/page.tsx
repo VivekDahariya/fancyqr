@@ -43,7 +43,7 @@ async function QrContent({ params }: { params: Promise<{ id: string }> }) {
         <DrawingBoard surpriseId={qr.id} />
       ) : (
         <>
-          <QrExport key={qr.shareToken} drawing={qr.drawing} token={qr.shareToken} />
+          <QrExport key={`export-${qr.shareToken}`} drawing={qr.drawing} token={qr.shareToken} />
           <p className="fq-muted" style={{ marginTop: "1.5rem" }}>
             <Link href={`/dashboard/${qr.id}/edit`} prefetch={false} className="fq-link">
               Edit this surprise
@@ -51,7 +51,7 @@ async function QrContent({ params }: { params: Promise<{ id: string }> }) {
             (the QR stays the same)
           </p>
           {/* Keyed by the secret: once the QR is replaced the screen starts closed again, on the new QR. */}
-          <ReplaceQr key={qr.shareToken} surpriseId={qr.id} />
+          <ReplaceQr key={`replace-${qr.shareToken}`} surpriseId={qr.id} />
         </>
       )}
     </>

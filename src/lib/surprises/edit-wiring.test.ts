@@ -61,6 +61,7 @@ test("edit wiring: the links to edit are on the dashboard and on the QR page", a
   assert.match(await read("src/app/dashboard/page.tsx"), /href=\{`\/dashboard\/\$\{s\.id\}\/edit`\}/);
   const qr = await read("src/app/dashboard/[id]/qr/page.tsx");
   assert.match(qr, /href=\{`\/dashboard\/\$\{qr\.id\}\/edit`\}/);
-  assert.match(qr, /<ReplaceQr key=\{qr\.shareToken\} surpriseId=\{qr\.id\} \/>/, "the replace screen closes itself when the QR changes");
-  assert.match(qr, /<QrExport key=\{qr\.shareToken\} /, "the QR image is rebuilt when the QR changes");
+  // both are keyed by the secret, with different prefixes (sibling elements must not share a key)
+  assert.match(qr, /<ReplaceQr key=\{`replace-\$\{qr\.shareToken\}`\} surpriseId=\{qr\.id\} \/>/, "the replace screen closes itself when the QR changes");
+  assert.match(qr, /<QrExport key=\{`export-\$\{qr\.shareToken\}`\} /, "the QR image is rebuilt when the QR changes");
 });

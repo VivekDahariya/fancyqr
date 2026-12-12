@@ -5,19 +5,22 @@ import type { Rgba } from "./raster.ts";
 // Turning a picture into a drawing: the 64 x 64 cells of the board, each one of the 8 colors.
 //
 //   1. crop    A square part of the picture, chosen by a zoom and a position (cropRect).
-//   2. average Every cell is the exact area-weighted average of the picture pixels that fall inside it, taken in linear
-//              light (averageCells). Averaging the raw numbers instead would make every blend too dark.
-//   3. adjust  Brightness, contrast and color strength, applied the way people see them (in the Lab color space).
-//   4. match   Every cell takes one of the 8 colors (quantize).
-//              "smooth" gives each cell the closest color as the eye sees it (distance in Lab) and treats cells alone:
-//              flat areas of color, good for logos and drawings.
-//              "dotted" spreads each cell's leftover error onto its neighbours (Floyd-Steinberg, left to right and back),
-//              so a color the palette lacks (a grey, a skin tone) appears as a pattern of the colors it has: good for photos.
-//              Which color a dotted cell takes depends on the cell: near greys use the Lab match, so a grey becomes
-//              white and black dots; colored cells use the closest in linear light, the space the error is carried in,
-//              so a muted blue or teal can mix the saturated colors it needs. (Measured on 11 typical colors, after
-//              blurring the result like an eye does: average color error 8.4 against 12.1 for Lab alone and 10.0 for
-//              linear light alone, with greys and skin tones no worse than with Lab alone.)
+//   Then, depending on the look:
+//
+//   "smooth"  (voteCells) Every picture pixel inside a cell is first matched to its closest of the 8 colors, as the eye
+//             sees color (Lab), after brightness, contrast and color strength are applied to that pixel. The cell takes
+//             the color that most of its area voted for (pixels cut by a cell border count by the part inside). Nothing
+//             is blended, so edges stay sharp and small saturated details survive: good for logos and drawings.
+//             A tie goes to the lower color number (white first).
+//   "dotted"  (averageCells, adjustCells, quantize) Every cell is the exact area-weighted average of its pixels in linear
+//             light, adjusted the same way, and the leftover error of each cell is spread onto its neighbours
+//             (Floyd-Steinberg, left to right and back), so a color the palette lacks (a grey, a skin tone) appears as a
+//             pattern of the colors it has: good for photos. This needs the average tone of a cell, so it does not vote.
+//             Which color a dotted cell takes depends on the cell: near greys use the Lab match, so a grey becomes
+//             white and black dots; colored cells use the closest in linear light, the space the error is carried in,
+//             so a muted blue or teal can mix the saturated colors it needs. (Measured on 11 typical colors, after
+//             blurring the result like an eye does: average color error 8.4 against 12.1 for Lab alone and 10.0 for
+//             linear light alone, with greys and skin tones no worse than with Lab alone.)
 //
 // Everything here is plain arithmetic on arrays, so the same picture and settings always give the same drawing.
 
@@ -231,11 +234,18 @@ export function averageCells(src: Rgba, view: PhotoView): Float32Array {
 
 // ---------- 3. adjust ----------
 
+/** The three adjustment settings, each brought back into its range (a number that is missing or not finite becomes neutral). */
+function adjustments(look: PhotoLook): { brightness: number; contrast: number; color: number } {
+  return {
+    brightness: clamp(look.brightness, BRIGHTNESS_RANGE[0], BRIGHTNESS_RANGE[1], 0),
+    contrast: clamp(look.contrast, CONTRAST_RANGE[0], CONTRAST_RANGE[1], 1),
+    color: clamp(look.color, COLOR_RANGE[0], COLOR_RANGE[1], 1),
+  };
+}
+
 /** The averaged cells with brightness, contrast and color strength applied (a new array; the input is left alone). */
 export function adjustCells(cells: Float32Array, look: PhotoLook): Float32Array {
-  const brightness = clamp(look.brightness, BRIGHTNESS_RANGE[0], BRIGHTNESS_RANGE[1], 0);
-  const contrast = clamp(look.contrast, CONTRAST_RANGE[0], CONTRAST_RANGE[1], 1);
-  const color = clamp(look.color, COLOR_RANGE[0], COLOR_RANGE[1], 1);
+  const { brightness, contrast, color } = adjustments(look);
   const out = new Float32Array(cells.length);
   if (brightness === 0 && contrast === 1 && color === 1) {
     out.set(cells);
@@ -252,12 +262,96 @@ export function adjustCells(cells: Float32Array, look: PhotoLook): Float32Array 
   return out;
 }
 
-// ---------- 4. match ----------
+// ---------- smooth: vote ----------
+
+/** A picture as Lab numbers, one L, a and b per pixel (see-through parts over white), made once per picture. */
+export type LabImage = { width: number; height: number; L: Float32Array; a: Float32Array; b: Float32Array };
+
+/** Converts every pixel to Lab, once, so that moving the sliders only has to vote. */
+export function prepareLab(src: Rgba): LabImage {
+  const { width, height, data } = src;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) throw new RangeError("The picture has no size.");
+  if (data.length !== width * height * 4) throw new RangeError("The picture's pixels do not match its size.");
+  const n = width * height;
+  const L = new Float32Array(n);
+  const a = new Float32Array(n);
+  const b = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    const al = data[p + 3] / 255;
+    const lab = linearToLab(
+      SRGB_TO_LINEAR[data[p]] * al + (1 - al),
+      SRGB_TO_LINEAR[data[p + 1]] * al + (1 - al),
+      SRGB_TO_LINEAR[data[p + 2]] * al + (1 - al),
+    );
+    L[i] = lab[0];
+    a[i] = lab[1];
+    b[i] = lab[2];
+  }
+  return { width, height, L, a, b };
+}
+
+const PAL_L = Float64Array.from(PALETTE_LAB, (c) => c[0]);
+const PAL_A = Float64Array.from(PALETTE_LAB, (c) => c[1]);
+const PAL_B = Float64Array.from(PALETTE_LAB, (c) => c[2]);
+
+/**
+ * The 4096 cells (row by row, digits 0..7) for the "smooth" look: every pixel votes for its closest palette color after
+ * the adjustments, and each cell takes the color with the most area. Ties go to the lower color number.
+ */
+export function voteCells(lab: LabImage, view: PhotoView, look: PhotoLook): Uint8Array {
+  const { width, height, L, a, b } = lab;
+  const { brightness, contrast, color } = adjustments(look);
+  const { left, top, side } = cropRect(width, height, view);
+  const xs = axisShares(left, side, width);
+  const ys = axisShares(top, side, height);
+  const out = new Uint8Array(DRAWING_CELLS);
+  const votes = new Float64Array(PALETTE.length);
+  for (let cy = 0; cy < DRAWING_SIZE; cy++) {
+    const ry = ys[cy];
+    for (let cx = 0; cx < DRAWING_SIZE; cx++) {
+      const rx = xs[cx];
+      votes.fill(0);
+      for (let j = 0; j < ry.weights.length; j++) {
+        const row = (ry.first + j) * width + rx.first;
+        const wy = ry.weights[j];
+        for (let i = 0; i < rx.weights.length; i++) {
+          const k = row + i;
+          const l2 = Math.min(100, Math.max(0, (L[k] - 50) * contrast + 50 + brightness));
+          const a2 = a[k] * color;
+          const b2 = b[k] * color;
+          let best = 0;
+          let bestD = Infinity;
+          for (let c = 0; c < PAL_L.length; c++) {
+            const dl = l2 - PAL_L[c];
+            const da = a2 - PAL_A[c];
+            const db = b2 - PAL_B[c];
+            const d = dl * dl + da * da + db * db;
+            if (d < bestD) {
+              bestD = d;
+              best = c;
+            }
+          }
+          votes[best] += wy * rx.weights[i];
+        }
+      }
+      let win = 0;
+      for (let c = 1; c < votes.length; c++) if (votes[c] > votes[win]) win = c;
+      out[cy * DRAWING_SIZE + cx] = win;
+    }
+  }
+  return out;
+}
+
+// ---------- 4. match (dotted) ----------
 
 const CARRY_MIN = -0.5;
 const CARRY_MAX = 1.5;
 
-/** Every cell takes the closest of the 8 colors (mode "smooth"), or the colors are mixed in a pattern (mode "dotted"). */
+/**
+ * Every cell takes the closest of the 8 colors to its average ("smooth"), or the colors are mixed in a pattern ("dotted").
+ * The app's Smooth look does not use the "smooth" branch (it votes, see voteCells); it stays for comparing.
+ */
 export function quantize(cells: Float32Array, mode: PhotoLook["mode"]): Uint8Array {
   if (cells.length !== DRAWING_CELLS * 3) throw new RangeError("Expected 4096 cells.");
   const out = new Uint8Array(DRAWING_CELLS);
@@ -304,5 +398,6 @@ export function quantize(cells: Float32Array, mode: PhotoLook["mode"]): Uint8Arr
 
 /** The whole conversion: a picture, a view and a look in; 4096 cells (digits 0..7, row by row) out. */
 export function photoToDrawing(src: Rgba, view: PhotoView, look: PhotoLook): Uint8Array {
-  return quantize(adjustCells(averageCells(src, view), look), look.mode);
+  if (look.mode === "dotted") return quantize(adjustCells(averageCells(src, view), look), "dotted");
+  return voteCells(prepareLab(src), view, look);
 }
