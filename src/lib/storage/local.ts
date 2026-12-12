@@ -5,6 +5,33 @@ import { join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { isValidKey, type Storage } from "./types.ts";
 
+/**
+ * A file stream as a web stream, read one piece at a time as the reader asks. Node's own Readable.toWeb pushes pieces
+ * from a file event, and when the reader leaves at that moment (a viewer skips ahead in a video, a page is closed) the
+ * push lands on a stream that has just been closed and throws where nothing can catch it. Here nothing is pushed
+ * unasked, and a piece that arrives after the reader left is dropped.
+ */
+function toWebStream(file: Readable): ReadableStream<Uint8Array> {
+  const pieces = file[Symbol.asyncIterator]();
+  let left = false;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const next = await pieces.next();
+        if (left) return;
+        if (next.done) controller.close();
+        else controller.enqueue(new Uint8Array(next.value as Uint8Array));
+      } catch (e) {
+        if (!left) controller.error(e);
+      }
+    },
+    cancel() {
+      left = true;
+      file.destroy();
+    },
+  }, { highWaterMark: 0 });
+}
+
 /** Files in one folder on this machine. Used for development and tests. */
 export function createLocalStorage(rootDir: string): Storage {
   const root = resolve(rootDir);
@@ -52,14 +79,14 @@ export function createLocalStorage(rootDir: string): Storage {
       const path = pathFor(key);
       const size = await sizeOf(path);
       if (size === null) return null;
-      if (range === undefined) return Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>;
+      if (range === undefined) return toWebStream(createReadStream(path));
       const { start } = range;
       if (!Number.isInteger(start) || !Number.isInteger(range.end) || start < 0 || range.end < start) {
         throw new RangeError("Invalid byte range.");
       }
       if (start >= size) throw new RangeError("Range starts beyond the end of the file.");
       const end = Math.min(range.end, size - 1);
-      return Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream<Uint8Array>;
+      return toWebStream(createReadStream(path, { start, end }));
     },
 
     async remove(key) {

@@ -119,3 +119,47 @@ test("storage: concurrent writers to different keys do not interfere", async () 
   await Promise.all(items.map((it) => storage.put(it.key, it.data)));
   for (const it of items) assert.deepEqual(await readAll(await storage.read(it.key)), it.data);
 });
+
+test("storage: a big file and a range inside it still come back byte for byte, in several pieces", async () => {
+  const data = bytes(3 * 1024 * 1024 + 123);
+  await storage.put("aa".padEnd(32, "0") + ".mp4", data);
+  const key = "aa".padEnd(32, "0") + ".mp4";
+  assert.deepEqual(await readAll(await storage.read(key)), data);
+  assert.deepEqual(await readAll(await storage.read(key, { start: 1_000_000, end: 2_500_000 })), data.slice(1_000_000, 2_500_001));
+  const reader = (await storage.read(key))!.getReader();
+  let pieces = 0;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) pieces++;
+  assert.ok(pieces > 1, "a big file is not one single piece");
+});
+
+test("storage: a reader that leaves while more is being read causes no error anywhere, whenever it leaves", async () => {
+  // This is what a browser does when a viewer skips ahead in a video or closes the page. It used to throw
+  // "Controller is already closed" out of Node's own stream adapter, where no one could catch it.
+  const key = "bb".padEnd(32, "0") + ".mp4";
+  await storage.put(key, bytes(4 * 1024 * 1024));
+  const uncaught: unknown[] = [];
+  const onUncaught = (e: unknown) => uncaught.push(e);
+  process.on("uncaughtException", onUncaught);
+  try {
+    for (const wait of [0, 5, 30]) {
+      for (let i = 0; i < 25; i++) {
+        const reader = (await storage.read(key, i % 2 ? { start: 1000, end: 3_000_000 } : undefined))!.getReader();
+        await reader.read();
+        await new Promise((r) => setTimeout(r, wait));
+        const more = reader.read(); // asks for more...
+        const gone = reader.cancel(); // ...and leaves in the same moment
+        await Promise.allSettled([more, gone]);
+      }
+    }
+    for (let i = 0; i < 25; i++) await (await storage.read(key))!.cancel(); // leaves before reading anything
+    await new Promise((r) => setTimeout(r, 200));
+  } finally {
+    process.off("uncaughtException", onUncaught);
+  }
+  assert.deepEqual(uncaught.map(String), []);
+});
+
+test("storage: files are not turned into streams with Node's push-style adapter", async () => {
+  const src = await (await import("node:fs/promises")).readFile(new URL("./local.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /Readable\.toWeb\(/);
+});
