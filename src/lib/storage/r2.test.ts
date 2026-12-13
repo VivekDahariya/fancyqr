@@ -108,6 +108,47 @@ test("r2: a server error is retried a couple of times, then reported", async () 
   assert.equal(fake.requests.length, 3, "one try and two retries, not ten");
 });
 
+/** What Next.js does to a fetch(Request): the body becomes a stream, sent chunked, with no Content-Length. */
+function withStreamingRequestBodies<T>(run: () => Promise<T>): Promise<T> {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (input instanceof Request && input.body !== null) {
+      return realFetch(input.url, { method: input.method, headers: input.headers, body: input.clone().body, duplex: "half" } as RequestInit);
+    }
+    return realFetch(input, init);
+  }) as typeof fetch;
+  return run().finally(() => {
+    globalThis.fetch = realFetch;
+  });
+}
+
+test("r2: a write always carries its length, even where fetch turns a Request body into a stream (storage answers HTTP 411 otherwise)", async () => {
+  const data = bytes(70_000);
+  await withStreamingRequestBodies(async () => {
+    await storage.put(KEY, data);
+    assert.deepEqual(await readAll(await storage.read(KEY)), data);
+  });
+  assert.ok(fake.requests.filter((r) => r.method === "PUT").every((r) => r.accepted && r.mode === "header"), JSON.stringify(fake.requests));
+});
+
+test("r2: the fake storage really refuses a write without a length (so the test above can fail)", async () => {
+  const signed = await new (await import("aws4fetch")).AwsClient({ accessKeyId: fake.accessKeyId, secretAccessKey: fake.secretAccessKey, service: "s3", region: "auto" }).sign(`${fake.endpoint}/${fake.bucket}/${KEY}`, { method: "PUT", body: bytes(10) as BodyInit });
+  const res = await fetch(signed.url, { method: "PUT", headers: signed.headers, body: new Blob([bytes(10) as BlobPart]).stream(), duplex: "half" } as RequestInit);
+  assert.equal(res.status, 411);
+  await res.text();
+  assert.equal(fake.objects.size, 0);
+});
+
+test("r2: a write is still retried a couple of times through the same path, and an empty file is stored", async () => {
+  fake.requests.length = 0;
+  fake.failNext(2, 503);
+  await withStreamingRequestBodies(() => storage.put(KEY, bytes(5)));
+  assert.equal(fake.requests.filter((r) => r.method === "PUT").length, 3, "two failures and then the write");
+  assert.deepEqual(await storage.stat(KEY), { size: 5 });
+  await storage.put(KEY, new Uint8Array(0));
+  assert.deepEqual(await storage.stat(KEY), { size: 0 });
+});
+
 test("r2: a file served through serveStoredFile honours Range exactly", async () => {
   const data = bytes(500);
   await storage.put(KEY, data);

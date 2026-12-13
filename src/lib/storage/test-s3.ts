@@ -121,6 +121,10 @@ export async function startFakeS3(options: { bucket?: string; accessKeyId?: stri
         failures--;
         return reply(res, failStatus);
       }
+      // Real S3-compatible services (S3, R2, Tigris) refuse a write that arrives without a Content-Length (HTTP 411).
+      if (req.method === "PUT" && req.headers["content-length"] === undefined) {
+        return reply(res, 411, { "Content-Type": "application/xml" }, Buffer.from("<Error><Code>MissingContentLength</Code><Message>You must provide the Content-Length HTTP header.</Message></Error>"));
+      }
       const verdict = verify(req, url);
       record.mode = verdict.mode;
       if (verdict.problem !== null) return reply(res, 403, { "Content-Type": "application/xml" }, Buffer.from(`<Error><Code>SignatureDoesNotMatch</Code><Message>${verdict.problem}</Message></Error>`));

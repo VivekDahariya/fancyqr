@@ -2,6 +2,9 @@ import { AwsClient } from "aws4fetch";
 import type { R2Config } from "./config.ts";
 import { isValidKey, type Storage, type UploadTarget } from "./types.ts";
 
+/** Retries after a 5xx / 429, for every kind of request; the first wait in milliseconds (doubling). */
+const RETRIES = 2;
+const RETRY_MS = 100;
 const CONTENT_TYPE = /^[a-z]+\/[a-z0-9][a-z0-9.+-]*$/;
 /** Longest time a signed upload address may live. */
 export const MAX_PRESIGN_SEC = 3600;
@@ -19,8 +22,8 @@ export function createR2Storage(config: R2Config): Storage {
     service: "s3",
     region: "auto",
     // A short, bounded retry for hiccups (5xx / 429); never the library's default of ten.
-    retries: 2,
-    initRetryMs: 100,
+    retries: RETRIES,
+    initRetryMs: RETRY_MS,
   });
 
   function urlFor(key: string): string {
@@ -44,7 +47,18 @@ export function createR2Storage(config: R2Config): Storage {
 
   return {
     async put(key, data) {
-      const res = await client.fetch(urlFor(key), { method: "PUT", body: data as BodyInit });
+      // The library would hand `fetch` a Request object. Some runtimes (Next.js patches fetch) turn the body of such a Request
+      // into a stream, which is then sent without a Content-Length, and every S3-compatible service refuses that (HTTP 411).
+      // So the request is only signed here, and the bytes are sent as a plain body, which always carries its length.
+      const signed = await client.sign(urlFor(key), { method: "PUT", body: data as BodyInit });
+      const send = () => fetch(signed.url, { method: "PUT", headers: signed.headers, body: data as BodyInit });
+      let res = await send();
+      // Same short, bounded retry as the other requests (5xx / 429): one try and two retries.
+      for (let retry = 1; retry <= RETRIES && (res.status >= 500 || res.status === 429); retry++) {
+        await drop(res);
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS * 2 ** (retry - 1)));
+        res = await send();
+      }
       if (!res.ok) await failed("write", res);
       await drop(res);
     },
