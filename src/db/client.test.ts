@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
-import { createDb, type Db } from "./client.ts";
+import { createDb, isRemoteUrl, type Db } from "./client.ts";
 import { sessions, surprises, users, viewers } from "./schema.ts";
 import { newId, newShareToken } from "../lib/auth/tokens.ts";
 
@@ -130,4 +130,23 @@ test("foreign keys are still enforced AFTER a transaction has run", async () => 
     await tx.insert(users).values({ id: newId(), email: "tx@example.com", passwordHash: "x" });
   });
   await assert.rejects(makeSurprise(newId()), (err) => errorMatches(err, /FOREIGN KEY/i));
+});
+
+test("a network address is told apart from a local file", () => {
+  assert.equal(isRemoteUrl("libsql://fancyqr-example.turso.io"), true);
+  assert.equal(isRemoteUrl("https://example.turso.io"), true);
+  assert.equal(isRemoteUrl("http://127.0.0.1:8080"), true);
+  assert.equal(isRemoteUrl("wss://example.turso.io"), true);
+  assert.equal(isRemoteUrl("file:./data/fancyqr.db"), false);
+  assert.equal(isRemoteUrl(":memory:"), false);
+});
+
+test("setting up a network database makes no network call (nothing to cut off during a page prefetch)", async () => {
+  // Nothing listens on this port. Setup used to send "PRAGMA foreign_keys = ON" here and fail with a refused connection.
+  const created = await createDb("http://127.0.0.1:9");
+  try {
+    assert.ok(created.db);
+  } finally {
+    created.client.close();
+  }
 });
