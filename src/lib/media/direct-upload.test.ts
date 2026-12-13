@@ -1,4 +1,4 @@
-import { test, before, after, beforeEach } from "node:test";
+import { test, before, after, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { count, eq } from "drizzle-orm";
 import sharp from "sharp";
@@ -26,6 +26,7 @@ import {
   finishDirectUpload,
   startDirectUpload,
   sweepExpiredUploads,
+  whyStorageFailed,
   type StartedUpload,
 } from "./direct-upload.ts";
 import { MSG_EMPTY_FILE, MSG_IMAGE_TOO_BIG, MSG_STORE_FAILED } from "./messages.ts";
@@ -346,6 +347,51 @@ test("direct upload: if the signed address cannot be made, the reservation is gi
   const broken: Storage = { ...storage, presignUpload: async () => { throw new Error("no signer"); } };
   assert.deepEqual(await startDirectUpload(db, broken, owner, { kind: "image", size: 1000 }), { ok: false, error: MSG_STORE_FAILED });
   assert.deepEqual(await intentsOf(owner), []);
+});
+
+test("direct upload: when the final write fails, the reason is logged for the operator and never shown to the person", async () => {
+  const owner = await newUser();
+  const data = await png(40, 40);
+  const t = await start(owner, "image", data.length);
+  await send(t, data);
+  const cause = Object.assign(new Error("Connect Timeout Error (attempted address: bucket.example:443, timeout: 10000ms)"), { code: "UND_ERR_CONNECT_TIMEOUT" });
+  const broken: Storage = { ...storage, put: async () => { throw new TypeError("fetch failed", { cause }); } };
+  const logged = mock.method(console, "error", () => undefined);
+  try {
+    assert.deepEqual(await finishDirectUpload(db, broken, owner, t.uploadId), { ok: false, error: MSG_STORE_FAILED });
+    assert.equal(logged.mock.callCount(), 1);
+    const line = logged.mock.calls[0].arguments.join(" ");
+    assert.match(line, /could not be stored/);
+    assert.match(line, /fetch failed/);
+    assert.match(line, /UND_ERR_CONNECT_TIMEOUT/);
+    assert.match(line, /Connect Timeout Error/);
+  } finally {
+    logged.mock.restore();
+  }
+});
+
+test("direct upload: when the signed address cannot be made, the reason is logged", async () => {
+  const owner = await newUser();
+  const broken: Storage = { ...storage, presignUpload: async () => { throw new Error("no signer"); } };
+  const logged = mock.method(console, "error", () => undefined);
+  try {
+    assert.deepEqual(await startDirectUpload(db, broken, owner, { kind: "image", size: 1000 }), { ok: false, error: MSG_STORE_FAILED });
+    assert.equal(logged.mock.callCount(), 1);
+    assert.match(logged.mock.calls[0].arguments.join(" "), /no signer/);
+  } finally {
+    logged.mock.restore();
+  }
+});
+
+test("whyStorageFailed: names the error, code and cause; never a stack; bounded; unknown values are not echoed", () => {
+  const cause = Object.assign(new Error("socket hang up"), { code: "ECONNRESET" });
+  assert.equal(whyStorageFailed(new Error("Storage write failed (HTTP 503).")), "Storage write failed (HTTP 503).");
+  assert.equal(whyStorageFailed(new TypeError("fetch failed", { cause })), "fetch failed | ECONNRESET | socket hang up");
+  const text = whyStorageFailed(Object.assign(new Error("x".repeat(1000)), { stack: "STACK-LINE-1\n  at secret.ts:1" }));
+  assert.equal(text.length, 300);
+  assert.ok(!text.includes("STACK-LINE-1"));
+  assert.equal(whyStorageFailed("https://host/key?X-Amz-Signature=abc"), "unknown error");
+  assert.equal(whyStorageFailed(undefined), "unknown error");
 });
 
 test("direct upload: deleting an account removes its reservations", async () => {

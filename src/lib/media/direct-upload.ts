@@ -71,6 +71,23 @@ export async function sweepExpiredUploads(db: Db, storage: Storage, ownerId: str
   return cleared;
 }
 
+/**
+ * A short description of why storage failed, for the server log only (the person never sees it). It names the
+ * error, its machine code and the underlying cause, and nothing else: no address (those carry a signature), no
+ * key, no stack. Cut to 300 characters.
+ */
+export function whyStorageFailed(e: unknown): string {
+  if (!(e instanceof Error)) return "unknown error";
+  const cause = (e as { cause?: unknown }).cause;
+  const parts: string[] = [e.message];
+  if (cause instanceof Error) {
+    const code = (cause as { code?: unknown }).code;
+    if (typeof code === "string") parts.push(code);
+    parts.push(cause.message);
+  }
+  return parts.filter((p) => p.length > 0).join(" | ").slice(0, 300);
+}
+
 /** Why a start of this size and kind is not worth a reservation, or null. */
 function checkStart(kind: unknown, size: unknown): string | null {
   if (kind !== "image" && kind !== "video") return MSG_BAD_START;
@@ -127,7 +144,8 @@ export async function startDirectUpload(
   try {
     const target = await storage.presignUpload(stagingKey, { size, contentType: STAGING_CONTENT_TYPE, expiresSec: PRESIGN_SEC });
     return ok({ uploadId: id, url: target.url, method: target.method, headers: target.headers });
-  } catch {
+  } catch (e) {
+    console.error("direct upload could not be prepared:", whyStorageFailed(e));
     await db.delete(uploadIntents).where(and(eq(uploadIntents.id, id), eq(uploadIntents.ownerId, ownerId)));
     return fail(MSG_STORE_FAILED);
   }
@@ -208,7 +226,8 @@ export async function finishDirectUpload(
     if (!registered.ok) return registered;
     try {
       await storage.put(storageKey, data);
-    } catch {
+    } catch (e) {
+      console.error("direct upload: the processed file could not be stored:", whyStorageFailed(e));
       await db.delete(media).where(and(eq(media.id, uploadId), eq(media.ownerId, ownerId)));
       return fail(MSG_STORE_FAILED);
     }
