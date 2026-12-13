@@ -3,7 +3,7 @@ import { access, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { SESSION_TTL_MS } from "../../lib/auth/session.ts";
 import { TICKET_LIFETIME_SEC } from "../../lib/media/ticket.ts";
-import { CONTACT_URL, LEGAL_UPDATED } from "../../lib/site-info.ts";
+import { CONTACT_EMAIL, CONTACT_HREF, LEGAL_UPDATED } from "../../lib/site-info.ts";
 
 const privacy = await readFile("src/app/privacy/page.tsx", "utf8");
 const terms = await readFile("src/app/terms/page.tsx", "utf8");
@@ -26,12 +26,24 @@ test("legal: the privacy page says nothing the code does not do (no analytics, n
 });
 
 test("legal: both pages share one contact address and one date, and point to the contact", () => {
-  assert.match(CONTACT_URL, /^https:\/\//);
+  assert.match(CONTACT_EMAIL, /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i);
+  assert.equal(CONTACT_HREF, `mailto:${CONTACT_EMAIL}`);
   assert.match(LEGAL_UPDATED, /^\d{1,2} [A-Z][a-z]+ \d{4}$/);
   for (const page of [privacy, terms]) {
-    assert.match(page, /CONTACT_URL/);
+    assert.match(page, /<a href=\{CONTACT_HREF\}>\{CONTACT_EMAIL\}<\/a>/, "the contact link is built from the shared constants");
+    assert.doesNotMatch(page, /CONTACT_URL/);
     assert.match(page, /LEGAL_UPDATED/);
   }
+});
+
+test("legal: the privacy page names the real outside services, and the terms say it is a personal project with limited liability", async () => {
+  assert.match(privacy, /Vercel for hosting, Turso for the database, and Tigris for picture and video/);
+  const files = await readFile("src/lib/storage/r2.ts", "utf8");
+  assert.match(files, /aws4fetch/, "file storage is the S3-compatible client the privacy text describes");
+  assert.match(privacy, /personal, non-commercial project/);
+  assert.match(terms, /<h2>A personal project<\/h2>/);
+  assert.match(terms, /As far as the law allows/);
+  assert.match(terms, /Do not upload music, films, photos or other work that belongs to someone else/);
 });
 
 test("legal: the footer links to both pages and is on every page, after the content", async () => {

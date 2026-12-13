@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CONTACT_URL, LEGAL_UPDATED, SITE_NAME } from "../../lib/site-info.ts";
+import { CONTACT_EMAIL, CONTACT_HREF, LEGAL_UPDATED, SITE_NAME } from "../../lib/site-info.ts";
 
 export const metadata: Metadata = { title: "Privacy - FancyQR" };
 
@@ -8,6 +8,10 @@ export default function PrivacyPage() {
     <main id="main" className="fq-page fq-prose">
       <h1>Privacy</h1>
       <p className="fq-muted">Last changed {LEGAL_UPDATED}. This is a plain-language description of what {SITE_NAME} does with information.</p>
+      <p>
+        {SITE_NAME} is a personal, non-commercial project run by one person. It does not sell or share your information for
+        advertising.
+      </p>
 
       <h2>What we keep</h2>
       <ul>
@@ -61,8 +65,8 @@ export default function PrivacyPage() {
 
       <h2>Where it is stored</h2>
       <p>
-        {SITE_NAME} runs on outside services for hosting, its database and file storage. Your information is stored with those
-        providers and handled by them on our behalf.
+        {SITE_NAME} runs on outside services: Vercel for hosting, Turso for the database, and Tigris for picture and video
+        storage. Your information is stored with those providers and handled by them on our behalf.
       </p>
 
       <h2>Deleting things</h2>
@@ -75,7 +79,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           To have your whole account removed, or to ask about your information, contact us at{" "}
-          <a href={CONTACT_URL}>{CONTACT_URL}</a>.
+          <a href={CONTACT_HREF}>{CONTACT_EMAIL}</a>.
         </li>
       </ul>
 
